@@ -19,7 +19,7 @@
         - key: Services/xb22lp7tixjsiavdsz3q42fzze/credential
           var: doco_1pw_sa_token
         - key: automation/doco-cd/api_secret
-          var: doco_api_secret
+          var: doco_api_key
         - key: automation/doco-cd/webhook_secret
           var: doco_webhook_secret
         - key: Services/Wireguard Odroid/Client config
@@ -32,7 +32,7 @@
     - name: Set secret facts
       ansible.builtin.set_fact:
         doco_1pw_sa_token: "{{ secrets_raw.results[0].stdout }}"
-        doco_api_secret: "{{ secrets_raw.results[1].stdout }}"
+        doco_api_key: "{{ secrets_raw.results[1].stdout }}"
         doco_webhook_secret: "{{ secrets_raw.results[2].stdout }}"
         wireguard_config_home: "{{ secrets_raw.results[3].stdout }}"
       no_log: true
@@ -95,8 +95,10 @@
           loop:
             - name: 1pw_token
               content: "{{ doco_1pw_sa_token }}"
-            - name: api_secret
-              content: "{{ doco_api_secret }}"
+            - name: api_keys
+              content: |
+                - key: {{ doco_api_key }}
+                  role: full
             - name: webhook_secret
               content: "{{ doco_webhook_secret }}"
 
