@@ -4,8 +4,8 @@
 secrets:
   1pw_token:
     file: /mnt/tank/homes/admin/.config/doco-cd/1pw_token
-  api_secret:
-    file: /mnt/tank/homes/admin/.config/doco-cd/api_secret
+  api_keys:
+    file: /mnt/tank/homes/admin/.config/doco-cd/api_keys
   webhook_secret:
     file: /mnt/tank/homes/admin/.config/doco-cd/webhook_secret
 services:
@@ -39,7 +39,7 @@ services:
     restart: unless-stopped
     secrets:
       - 1pw_token
-      - api_secret
+      - api_keys
       - webhook_secret
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
