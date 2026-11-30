@@ -115,7 +115,7 @@ spec:
           meilisearch:
             image:
               repository: mirror.gcr.io/getmeili/meilisearch
-              tag: v1.56.2@sha256:9600db22be3fcbf3d506176d3a73dd70a65c5719d9aa1d2837355b75afb8f4fb
+              tag: v1.59.0@sha256:159db8c7967f7443f7f4b73fe0382e31cbdc27727641d9867d246c71685ad0e5
             args:
               - /bin/meilisearch
               - --upgrade-db
