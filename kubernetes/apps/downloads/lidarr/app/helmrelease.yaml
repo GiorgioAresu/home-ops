@@ -10,6 +10,53 @@ spec:
     name: lidarr
   interval: 30m
   values:
+    networkpolicies:
+      lidarr:
+        type: cilium
+        controller: lidarr
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: prowlarr
+            toPorts:
+              - ports:
+                  - port: "9696"
+                    protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: qbittorrent
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: media
+                  app.kubernetes.io/name: jellyfin
+            toPorts:
+              - ports:
+                  - port: "8096"
+                    protocol: TCP
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: selfhosted
+                  app.kubernetes.io/name: homepage
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: prowlarr
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: qui
+            toPorts:
+              - ports:
+                  - port: "8686"
+                    protocol: TCP
     externalSecrets:
       lidarr:
         refreshInterval: 12h
@@ -26,6 +73,8 @@ spec:
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
+          labels:
+            egress.policy.home.arpa/internet: "true"
           securityContext:
             fsGroup: 2000
             fsGroupChangePolicy: "OnRootMismatch"

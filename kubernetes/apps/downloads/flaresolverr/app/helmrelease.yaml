@@ -10,9 +10,24 @@ spec:
     name: flaresolverr
   interval: 30m
   values:
+    networkpolicies:
+      flaresolverr:
+        type: cilium
+        controller: flaresolverr
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: prowlarr
+            toPorts:
+              - ports:
+                  - port: "8191"
+                    protocol: TCP
     controllers:
       flaresolverr:
         pod:
+          labels:
+            egress.policy.home.arpa/internet: "true"
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000

@@ -10,6 +10,28 @@ spec:
     name: shelfmark
   interval: 30m
   values:
+    networkpolicies:
+      shelfmark:
+        type: cilium
+        controller: shelfmark
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: qbittorrent
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+            toPorts:
+              - ports:
+                  - port: "8084"
+                    protocol: TCP
     controllers:
       shelfmark:
         pod:
@@ -21,6 +43,8 @@ spec:
                 "ips": ["10.17.90.11/24"],
                 "mac": "64:16:7f:0a:c9:5d"
               }]
+          labels:
+            egress.policy.home.arpa/internet: "true"
           securityContext:
             fsGroup: 2000
             fsGroupChangePolicy: OnRootMismatch

@@ -10,6 +10,40 @@ spec:
     name: qbittorrent
   interval: 30m
   values:
+    networkpolicies:
+      qbittorrent:
+        type: cilium
+        controller: qbittorrent
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: lidarr
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: qui
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: radarr
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: shelfmark
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  app.kubernetes.io/name: sonarr
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+          - fromEntities:
+              - world
+            toPorts:
+              - ports:
+                  - port: "50413"
+                    protocol: TCP
     controllers:
       qbittorrent:
         annotations:
@@ -23,6 +57,8 @@ spec:
                 "ips": ["10.17.90.10/24"],
                 "mac": "2e:54:30:22:3f:74"
               }]
+          labels:
+            egress.policy.home.arpa/internet: "true"
           securityContext:
             fsGroup: 2000
             fsGroupChangePolicy: "OnRootMismatch"
