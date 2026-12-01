@@ -56,20 +56,20 @@ jobs:
           forgejo_auth_method: authorized_integration
           forgejo_authorized_integration_audience: u:3:4a6f6b6d-a8b5-4f19-ab01-6fed36a0bbaa
           # Primary model
-          ai-base-url: http://litellm.ai.svc.cluster.local:4000/v1
-          ai-api-format: anthropic
+          ai-base-url: http://agentgateway.ai.svc.cluster.local:8080/v1
+          ai-api-format: openai
           ai-model: minimax/m3-anthropic
-          ai-api-key: ${{ secrets.LITELLM_API_KEY }}
-          ai-fallback-base-url: http://litellm.ai.svc.cluster.local:4000/v1
+          ai-api-key: ${{ secrets.AGENTGATEWAY_FORGEJO_API_KEY }}
+          ai-fallback-base-url: http://agentgateway.ai.svc.cluster.local:8080/v1
           ai-fallback-api-format: openai
           ai-fallback-model: opencode-go/dsv4.1f
-          ai-fallback-api-key: ${{ secrets.LITELLM_API_KEY }}
+          ai-fallback-api-key: ${{ secrets.AGENTGATEWAY_FORGEJO_API_KEY }}
           ai-response-format: json_object
           primary-model-context-tokens: 262144
           # Smart model
-          ai-smart-base-url: http://litellm.ai.svc.cluster.local:4000/v1
-          ai-smart-api-key: ${{ secrets.LITELLM_API_KEY }}
-          ai-smart-api-format: anthropic
+          ai-smart-base-url: http://agentgateway.ai.svc.cluster.local:8080/v1
+          ai-smart-api-key: ${{ secrets.AGENTGATEWAY_FORGEJO_API_KEY }}
+          ai-smart-api-format: openai
           ai-smart-model: minimax/m3-anthropic
           smart-model-context-tokens: 1000000
           # Action config

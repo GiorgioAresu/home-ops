@@ -5,7 +5,6 @@ kind: Kustomization
 metadata:
   name: grafana-operator
 spec:
-
   interval: 1h
   path: "./kubernetes/apps/observability/grafana-operator/app"
   prune: true
@@ -22,7 +21,6 @@ kind: Kustomization
 metadata:
   name: grafana-instance
 spec:
-
   dependsOn:
     - name: grafana-operator
   interval: 1h
@@ -33,4 +31,3 @@ spec:
     name: flux-system
     namespace: flux-system
   targetNamespace: observability
-  wait: true

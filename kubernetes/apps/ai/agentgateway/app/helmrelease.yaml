@@ -1,0 +1,361 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: agentgateway
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: agentgateway
+  interval: 30m
+  values:
+    nameOverride: agentgateway
+    image:
+      tag: v1.7.0
+    mode: readonly
+    replicaCount: 1
+    session:
+      secretName: agentgateway
+    extraEnv:
+      - name: AGENTGATEWAY_FORGEJO_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway
+            key: AGENTGATEWAY_FORGEJO_API_KEY
+      - name: AGENTGATEWAY_OPENCODE_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway
+            key: AGENTGATEWAY_OPENCODE_API_KEY
+      - name: KGUARDIAN_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway
+            key: KGUARDIAN_API_KEY
+      - name: MINIMAX_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway
+            key: MINIMAX_API_KEY
+      - name: OPENCODE_GO_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway
+            key: OPENCODE_GO_API_KEY
+      - name: CONTEXT7_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway
+            key: CONTEXT7_API_KEY
+    gateway:
+      service:
+        type: ClusterIP
+        ports:
+          - name: llm
+            port: 8080
+            targetPort: 8080
+            protocol: TCP
+          - name: mcp
+            port: 8081
+            targetPort: 8081
+            protocol: TCP
+          - name: metrics
+            port: 15020
+            targetPort: 15020
+            protocol: TCP
+          - name: readiness
+            port: 15021
+            targetPort: 15021
+            protocol: TCP
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    config:
+      config:
+        adminAddr: "off"
+        readinessAddr: 0.0.0.0:15021
+        statsAddr: 0.0.0.0:15020
+      gateways:
+        mcp:
+          port: 8081
+      llm:
+        port: 8080
+        policies:
+          apiKey:
+            mode: strict
+            keys:
+              - key: ${AGENTGATEWAY_FORGEJO_API_KEY}
+                metadata:
+                  client: forgejo
+                allowedModels:
+                  - minimax/m3-anthropic
+                  - opencode-go/dsv4.1f
+              - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
+                metadata:
+                  client: opencode
+                allowedModels:
+                  - minimax/MiniMax-M2-7-anthropic
+                  - minimax/m3
+                  - minimax/m3-anthropic
+                  - minimax/m3.1-flash-preview
+                  - minimax/m3.1-flash-preview-anthropic
+                  - opencode-go/dsv4.1f
+                  - opencode-go/gpt-6-luna
+              - key: ${KGUARDIAN_API_KEY}
+                metadata:
+                  client: kguardian
+                allowedModels:
+                  - minimax/MiniMax-M2-7-anthropic
+        models:
+          - name: minimax/m3
+            provider:
+              custom:
+                formats:
+                  - type: completions
+            params:
+              apiKey: ${MINIMAX_API_KEY}
+              baseUrl: https://api.minimax.io/v1
+              model: MiniMax-M3
+          - name: minimax/m3-anthropic
+            provider:
+              custom:
+                formats:
+                  - type: messages
+                    path: /anthropic/v1/messages
+            params:
+              apiKey: ${MINIMAX_API_KEY}
+              baseUrl: https://api.minimax.io
+              model: MiniMax-M3
+          - name: minimax/m3.1-flash-preview
+            provider:
+              custom:
+                formats:
+                  - type: completions
+            params:
+              apiKey: ${MINIMAX_API_KEY}
+              baseUrl: https://api.minimax.io/v1
+              model: MiniMax-M3.1-Flash-Preview
+          - name: minimax/m3.1-flash-preview-anthropic
+            provider:
+              custom:
+                formats:
+                  - type: messages
+                    path: /anthropic/v1/messages
+            params:
+              apiKey: ${MINIMAX_API_KEY}
+              baseUrl: https://api.minimax.io
+              model: MiniMax-M3.1-Flash-Preview
+          - name: minimax/MiniMax-M2-7-anthropic
+            provider:
+              custom:
+                formats:
+                  - type: completions
+            params:
+              apiKey: ${MINIMAX_API_KEY}
+              baseUrl: https://api.minimax.io/v1
+              model: MiniMax-M2.7
+          - name: opencode-go/dsv4.1f
+            provider:
+              custom:
+                formats:
+                  - type: completions
+            params:
+              apiKey: ${OPENCODE_GO_API_KEY}
+              baseUrl: https://opencode.ai/zen/go/v1
+              model: openai/deepseek-v4.1-flash
+            finalTransformation:
+              temperature: "fail(\"remove\")"
+          - name: opencode-go/gpt-6-luna
+            provider:
+              custom:
+                formats:
+                  - type: responses
+            params:
+              apiKey: ${OPENCODE_GO_API_KEY}
+              baseUrl: https://opencode.ai/zen/go/v1
+              model: opencode-go/gpt-6-luna
+            finalTransformation:
+              temperature: "fail(\"remove\")"
+      routes:
+        - name: mcp-context7
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/context7
+          backends:
+            - mcp:
+                targets:
+                  - name: context7
+                    mcp:
+                      host: https://mcp.context7.com/mcp
+                    policies:
+                      backendAuth:
+                        key: ${CONTEXT7_API_KEY}
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
+                  metadata:
+                    client: opencode
+            mcpAuthorization:
+              rules:
+                - allow: apiKey.client == "opencode"
+        - name: mcp-flux
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/flux
+          backends:
+            - mcp:
+                targets:
+                  - name: flux
+                    mcp:
+                      host: http://flux-mcp.ai.svc.cluster.local:8000/mcp
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
+                  metadata:
+                    client: opencode
+            mcpAuthorization:
+              rules:
+                - allow: apiKey.client == "opencode"
+        - name: mcp-grafana
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/grafana
+          backends:
+            - mcp:
+                targets:
+                  - name: grafana
+                    mcp:
+                      host: http://grafana-mcp.observability.svc.cluster.local:8000/sse
+          policies:
+            urlRewrite:
+              path:
+                prefix: /sse
+            apiKey:
+              mode: strict
+              keys:
+                - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
+                  metadata:
+                    client: opencode
+            mcpAuthorization:
+              rules:
+                - allow: apiKey.client == "opencode"
+        - name: mcp-home-assistant
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/home-assistant
+          backends:
+            - mcp:
+                targets:
+                  - name: home-assistant
+                    mcp:
+                      host: http://home-assistant-mcp.ai.svc.cluster.local:8086/mcp
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
+                  metadata:
+                    client: opencode
+            mcpAuthorization:
+              rules:
+                - allow: apiKey.client == "opencode"
+        - name: mcp-kguardian
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/kguardian
+          backends:
+            - mcp:
+                targets:
+                  - name: kguardian
+                    mcp:
+                      host: http://kguardian-llm-bridge.kguardian.svc.cluster.local:8080/mcp
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
+                  metadata:
+                    client: opencode
+            mcpAuthorization:
+              rules:
+                - allow: apiKey.client == "opencode"
+        - name: mcp-kubectl
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/kubectl
+          backends:
+            - mcp:
+                targets:
+                  - name: kubectl
+                    mcp:
+                      host: http://kubectl-mcp.ai.svc.cluster.local:8000/mcp
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
+                  metadata:
+                    client: opencode
+            mcpAuthorization:
+              rules:
+                - allow: apiKey.client == "opencode"
+        - name: mcp-kubesearch
+          gateways:
+            - mcp
+          matches:
+            - path:
+                pathPrefix: /mcp/kubesearch
+          backends:
+            - mcp:
+                targets:
+                  - name: kubesearch
+                    mcp:
+                      host: http://kubesearch-mcp.ai.svc.cluster.local:3000/mcp
+          policies:
+            urlRewrite:
+              path:
+                prefix: /mcp
+            apiKey:
+              mode: strict
+              keys:
+                - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
+                  metadata:
+                    client: opencode
+            mcpAuthorization:
+              rules:
+                - allow: apiKey.client == "opencode"
