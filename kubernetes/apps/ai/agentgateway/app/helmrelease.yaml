@@ -24,6 +24,11 @@ spec:
           secretKeyRef:
             name: agentgateway
             key: AGENTGATEWAY_FORGEJO_API_KEY
+      - name: HERMES_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway
+            key: HERMES_API_KEY
       - name: AGENTGATEWAY_OPENCODE_API_KEY
         valueFrom:
           secretKeyRef:
@@ -91,6 +96,11 @@ spec:
                   client: forgejo
                 allowedModels:
                   - minimax/m3-anthropic
+                  - opencode-go/dsv4.1f
+              - key: ${HERMES_API_KEY}
+                metadata:
+                  client: hermes
+                allowedModels:
                   - opencode-go/dsv4.1f
               - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
                 metadata:

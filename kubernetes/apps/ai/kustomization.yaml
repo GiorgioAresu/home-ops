@@ -18,6 +18,7 @@ patches:
 resources:
   - ./agentgateway/ks.yaml
   - ./flux-mcp/ks.yaml
+  - ./hermes/ks.yaml
   - ./home-assistant-mcp/ks.yaml
   - ./kubectl-mcp/ks.yaml
   - ./kubesearch-mcp/ks.yaml

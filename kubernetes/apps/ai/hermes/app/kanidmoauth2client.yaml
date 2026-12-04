@@ -1,0 +1,36 @@
+---
+# Confidential client shared by the Hermes Dashboard and native Webapp.
+# kaniop writes credentials to hermes-kanidm-oauth2-credentials; both use PKCE.
+# Issuer: https://idm.aresu.eu/oauth2/openid/hermes
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: hermes
+  spec:
+    kanidmRef:
+      name: kanidm
+      namespace: security
+  displayname: Hermes
+  origin: https://hermes.aresu.eu/
+  redirectUrl:
+    - https://hermes.aresu.eu/api/auth/oidc/callback
+    - https://hermes.aresu.eu/auth/callback
+    - https://hermes-dash.aresu.eu/auth/callback
+  # Every signed-in user gets full agent (shell) access. The group is managed in
+  # kanidm-provision; Kanidm restricts both interfaces.
+  scopeMap:
+    - group: hermes_admins@idm.aresu.eu
+      scopes:
+        - openid
+        - profile
+        - email
+  claimMap:
+    - name: hermes_access
+      valuesMap:
+        - group: hermes_admins@idm.aresu.eu
+          values:
+            - admin
+      joinStrategy: csv
+  preferShortUsername: true
+  strictRedirectUrl: true
+  disableConsentPrompt: true
