@@ -46,10 +46,9 @@ spec:
                     protocol: TCP
                 serverNames:
                   - git.aresu.eu
-          - # Kanidm's public ingress address. Keep in sync with public-edge-dnsendpoint.yaml.
-            # Restrict TLS SNI to the issuer hostname.
-            toCIDR:
-              - 135.125.53.129/32
+          - # Kanidm OIDC issuer; resolve its real certificate-bearing endpoint via cluster DNS.
+            toFQDNs:
+              - matchName: idm.aresu.eu
             toPorts:
               - ports:
                   - port: "443"
@@ -74,10 +73,6 @@ spec:
         pod:
           labels:
             egress.policy.home.arpa/internet: "true"
-          hostAliases:
-            - ip: 135.125.53.129
-              hostnames:
-                - idm.aresu.eu
           securityContext:
             fsGroup: 10000
             fsGroupChangePolicy: OnRootMismatch
