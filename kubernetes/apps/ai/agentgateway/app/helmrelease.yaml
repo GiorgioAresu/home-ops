@@ -39,6 +39,11 @@ spec:
           secretKeyRef:
             name: agentgateway
             key: KGUARDIAN_API_KEY
+      - name: KRITIKA_API_KEY
+        valueFrom:
+          secretKeyRef:
+            name: agentgateway
+            key: KRITIKA_API_KEY
       - name: MINIMAX_API_KEY
         valueFrom:
           secretKeyRef:
@@ -118,6 +123,11 @@ spec:
                   client: kguardian
                 allowedModels:
                   - minimax/MiniMax-M2-7-anthropic
+              - key: ${KRITIKA_API_KEY}
+                metadata:
+                  client: kritika
+                allowedModels:
+                  - opencode-go/dsv4.1f
         models:
           - name: minimax/m3
             provider:
