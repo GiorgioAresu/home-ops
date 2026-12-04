@@ -46,14 +46,6 @@ spec:
                     protocol: TCP
                 serverNames:
                   - git.aresu.eu
-          - # Kanidm OIDC issuer; resolve its real certificate-bearing endpoint via cluster DNS.
-            toFQDNs:
-              - matchName: idm.aresu.eu
-            toPorts:
-              - ports:
-                  - port: "443"
-                    protocol: TCP
-                serverNames:
                   - idm.aresu.eu
         ingress:
           - fromEndpoints:
