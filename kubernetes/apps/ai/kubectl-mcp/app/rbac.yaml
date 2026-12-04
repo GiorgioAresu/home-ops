@@ -85,7 +85,6 @@ rules:
       - deviceplugin.intel.com
       - direwolf.games-on-whales.github.io
       - discovery.k8s.io
-      - dragonflydb.io
       - events.k8s.io
       - extensions
       - external-secrets.io
@@ -107,6 +106,7 @@ rules:
       - keda.sh
       - kopiur.home-operations.com
       - kustomize.toolkit.fluxcd.io
+      - litellm.home-operations.com
       - metrics.k8s.io
       - monitoring.coreos.com
       - monitoring.giantswarm.io

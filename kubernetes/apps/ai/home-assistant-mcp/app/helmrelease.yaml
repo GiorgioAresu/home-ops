@@ -1,5 +1,4 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -13,12 +12,12 @@ spec:
     controllers:
       home-assistant-mcp:
         annotations:
-          reloader.stakater.com/auto: "true"
+          reloader.stakater.com/auto: 'true'
         pod:
           labels:
-            app.kubernetes.io/instance: home-assistant-mcp
+            egress.policy.home.arpa/block-all: 'true'
             app.kubernetes.io/name: home-assistant-mcp
-            egress.policy.home.arpa/block-all: "true"
+            app.kubernetes.io/instance: home-assistant-mcp
           automountServiceAccountToken: false
           securityContext:
             fsGroup: 999
@@ -38,7 +37,7 @@ spec:
               - ha-mcp-web
             env:
               HA_MCP_DISABLE_SETTINGS_UI:
-                value: "true"
+                value: 'true'
               HOMEASSISTANT_TOKEN:
                 valueFrom:
                   secretKeyRef:
@@ -47,11 +46,11 @@ spec:
               HOMEASSISTANT_URL:
                 value: https://hass.aresu.eu
               MCP_PORT:
-                value: "8086"
+                value: '8086'
               MCP_SECRET_PATH:
                 value: /mcp
               READ_ONLY_MODE:
-                value: "false"
+                value: 'false'
             resources:
               requests:
                 cpu: 50m
