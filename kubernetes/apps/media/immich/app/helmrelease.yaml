@@ -99,11 +99,12 @@ spec:
           NODE_ENV: "production"
           REDIS_HOSTNAME: immich-redis.media.svc.cluster.local
           REDIS_PORT: "6379"
-          # initdb:
-          #   data:
-          #     immich.sql: |-
-          #       CREATE EXTENSION IF NOT EXISTS earthdistance CASCADE;
-          #       CREATE EXTENSION IF NOT EXISTS vector CASCADE;
+      # postgres-init executes this file only when it creates the Immich database.
+      initdb:
+        data:
+          immich.sql: |-
+            CREATE EXTENSION IF NOT EXISTS vchord CASCADE;
+            CREATE EXTENSION IF NOT EXISTS earthdistance CASCADE;
     controllers:
       server:
         annotations:
@@ -231,13 +232,14 @@ spec:
                 subPath: geocoding
               - path: /usr/src/app/.transformers_cache
                 subPath: transformers
-                # initdb:
-                #   type: configMap
-                #   identifier: initdb
-                #   advancedMounts:
-                #     server:
-                #       init-db:
-                #         - path: /initdb
+      initdb:
+        type: configMap
+        identifier: initdb
+        advancedMounts:
+          server:
+            init-db:
+              - path: /initdb
+                readOnly: true
     serviceMonitor:
       server:
         enabled: true
