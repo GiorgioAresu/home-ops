@@ -299,12 +299,16 @@ spec:
             apiKey:
               mode: strict
               keys:
+                - key: ${HERMES_API_KEY}
+                  metadata:
+                    client: hermes
                 - key: ${AGENTGATEWAY_OPENCODE_API_KEY}
                   metadata:
                     client: opencode
             mcpAuthorization:
               rules:
                 - allow: apiKey.client == "opencode"
+                - allow: apiKey.client == "hermes"
         - name: mcp-kguardian
           gateways:
             - mcp
