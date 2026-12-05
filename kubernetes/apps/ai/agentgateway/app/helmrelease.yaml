@@ -183,8 +183,8 @@ spec:
                   - type: completions
             params:
               apiKey: ${OPENCODE_GO_API_KEY}
-              baseUrl: https://opencode.ai/zen/go/v1
-              model: openai/deepseek-v4.1-flash
+              baseUrl: https://opencode.ai/inference/go/openai/v1
+              model: deepseek-v4.1-flash
             finalTransformation:
               temperature: "fail(\"remove\")"
           - name: opencode-go/gpt-6-luna
