@@ -45,6 +45,20 @@ owned exclusively by the profile: declaring them in `/etc/hermes/config.yaml`
 causes every Dashboard config save to strip them from the profile, even though
 their runtime readers cannot inherit the managed values.
 
+### Named profiles
+
+The PVC contains `homelab-operator` and `home-assistant-helper`, cloned from the
+default profile. Both use Agent Gateway and the `simple-english` personality.
+Their `SOUL.md` files give each profile a separate role. Profile files are
+persistent user data and are not seeded by the deployment.
+
+`home-assistant-helper` connects to the Home Assistant MCP route through
+Agentgateway. Its `AGENTGATEWAY_API_KEY` comes from the profile's secret helper;
+the key is not stored in the profile. The Agentgateway route accepts the Hermes
+client only for this Home Assistant MCP route. Reconcile the Agentgateway
+Kustomization after its route authorization and network-policy changes before
+testing the connection.
+
 For each profile that needs Agent Gateway credentials and the shared toolkit, merge the
 following into `/opt/data/profiles/<name>/config.yaml` (or `/opt/data/config.yaml`
 for the default profile). Preserve sibling settings such as `skills.disabled`,
