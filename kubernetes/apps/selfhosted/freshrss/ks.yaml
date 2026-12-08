@@ -12,7 +12,7 @@ spec:
   postBuild:
     substitute:
       APP: freshrss
-      KOPIUR_CAPACITY: 200Mi
+      KOPIUR_CAPACITY: 1Gi
   prune: true
   sourceRef:
     kind: GitRepository
