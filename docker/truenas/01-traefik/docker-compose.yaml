@@ -18,6 +18,7 @@ configs:
           http:
             tls:
               certResolver: cloudflare
+              options: pq-tls13@file
           transport:
             respondingTimeouts:
               readTimeout: 30m
@@ -31,10 +32,13 @@ configs:
         docker:
           endpoint: "unix:///var/run/docker.sock"
           exposedByDefault: false
+        file:
+          directory: /etc/traefik/dynamic
       certificatesResolvers:
         cloudflare:
           acme:
             email: ${EMAIL}
+            keyType: EC384
             storage: /certs/acme.json
             caServer: https://acme-v02.api.letsencrypt.org/directory
             dnsChallenge:
@@ -46,6 +50,16 @@ configs:
               resolvers:
                 - "1.1.1.1:53"
                 - "1.0.0.1:53"
+  pq-tls13.yaml:
+    content: |
+      tls:
+        options:
+          pq-tls13:
+            minVersion: VersionTLS13
+            curvePreferences:
+              - X25519MLKEM768
+              - X25519
+              - CurveP256
 networks:
   proxy:
     name: proxy
@@ -54,6 +68,8 @@ services:
     configs:
       - source: traefik.yaml
         target: /etc/traefik/traefik.yaml
+      - source: pq-tls13.yaml
+        target: /etc/traefik/dynamic/pq-tls13.yaml
     container_name: traefik
     environment:
       CF_DNS_API_TOKEN: ${TRAEFIK_CF_DNS_API_TOKEN}
