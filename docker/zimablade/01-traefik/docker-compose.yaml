@@ -20,8 +20,7 @@ configs:
               certResolver: cloudflare
           transport:
             respondingTimeouts:
-              readTimeout: 0s
-              idleTimeout: 600s
+              readTimeout: 30m
       # serversTransport:
       #   insecureSkipVerify: true
       providers:
