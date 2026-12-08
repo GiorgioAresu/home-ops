@@ -156,7 +156,9 @@
       "sessionKeysFile": "/etc/zot/sessionKeys.json"
     },
     "externalUrl": "https://registry.aresu.eu",
-    "port": "5000"
+    "port": "5000",
+    "readTimeout": "30m",
+    "writeTimeout": "30m"
   },
   "log": {
     "level": "info"
