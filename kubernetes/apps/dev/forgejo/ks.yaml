@@ -5,8 +5,15 @@ kind: Kustomization
 metadata:
   name: forgejo
 spec:
+  components:
+    - ../../../../components/anubis
   interval: 1h
   path: "./kubernetes/apps/dev/forgejo/external"
+  postBuild:
+    substitute:
+      APP: forgejo-docker
+      ANUBIS_TARGET: https://git.aresu.eu
+      ANUBIS_MEM_LIMIT: 384Mi
   prune: true
   sourceRef:
     kind: GitRepository
