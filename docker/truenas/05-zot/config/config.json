@@ -20,18 +20,24 @@
           },
           "keepTags": [
             {
-              "patterns": [".*"],
+              "patterns": [
+                ".*"
+              ],
               "pulledWithin": "4380h"
             }
           ]
         },
         {
-          "repositories": ["**"],
+          "repositories": [
+            "**"
+          ],
           "deleteReferrers": true,
           "deleteUntagged": true,
           "keepTags": [
             {
-              "patterns": [".*"]
+              "patterns": [
+                ".*"
+              ]
             }
           ]
         }
@@ -51,6 +57,9 @@
           ]
         },
         "bjw-s/**": {
+          "anonymousPolicy": [
+            "read"
+          ],
           "policies": [
             {
               "users": [
