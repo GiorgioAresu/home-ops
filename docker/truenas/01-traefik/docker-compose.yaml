@@ -90,6 +90,7 @@ services:
       - 10.1.1.21:443:443/tcp
       - 10.1.1.21:22000:22000/tcp
       - 10.1.1.21:22000:22000/udp
+    restart: unless-stopped
     volumes:
       - acme:/certs
       - /var/run/docker.sock:/var/run/docker.sock:ro
