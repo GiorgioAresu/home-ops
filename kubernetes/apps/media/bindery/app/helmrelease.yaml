@@ -115,7 +115,7 @@ spec:
               - path: /library/books
                 subPath: Library/books
               - path: /library/downloads
-                subPath: Downloads/bindery
+                subPath: Downloads
       tmp:
         type: emptyDir
         globalMounts:
