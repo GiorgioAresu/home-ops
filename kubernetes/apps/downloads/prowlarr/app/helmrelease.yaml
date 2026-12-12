@@ -67,6 +67,9 @@ spec:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: downloads
                   app.kubernetes.io/name: qui
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: media
+                  app.kubernetes.io/name: bindery
             toPorts:
               - ports:
                   - port: "9696"
