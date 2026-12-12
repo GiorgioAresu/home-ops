@@ -19,7 +19,9 @@ patches:
         value:
           resource.kubernetes.io/admin-access: "true"
 resources:
+  - ./bindery/ks.yaml
   - ./bookboss/ks.yaml
+  - ./bookorbit/ks.yaml
   - ./immich/ks.yaml
   - ./jellyfin/ks.yaml
   - ./navidrome/ks.yaml
