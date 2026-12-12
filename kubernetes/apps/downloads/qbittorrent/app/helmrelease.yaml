@@ -34,6 +34,9 @@ spec:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: downloads
                   app.kubernetes.io/name: sonarr
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: media
+                  app.kubernetes.io/name: bindery
             toPorts:
               - ports:
                   - port: "8080"
