@@ -9,6 +9,7 @@ services:
     environment:
       - USER_UID=568
       - USER_GID=568
+      - FORGEJO__authorized_integration__ALLOWED_DOMAINS=kritika.aresu.eu
       - FORGEJO__cron__archive_cleanup__ENABLED=true
       - FORGEJO__cron__archive_cleanup__OLDER_THAN=2h
       - FORGEJO__cron__archive_cleanup__RUN_AT_START=true
