@@ -25,6 +25,7 @@ spec:
           # integration: kritika lists and polls repositories per account.
           accounts:
             - GiorgioAresu
+          audience: u:5:c680695e-cff3-445d-848a-49d7d0e10aa7
           privateKey:
             env: KRITIKA_FORGEJO_PRIVATE_KEY
           webhookSecret:
