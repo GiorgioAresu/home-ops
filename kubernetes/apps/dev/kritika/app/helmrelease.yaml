@@ -34,7 +34,7 @@ spec:
           webhookSecret:
             env: KRITIKA_FORGEJO_WEBHOOK_SECRET
       embedding:
-        model: agentgateway/opencode-go/voyage-code-4
+        model: agentgateway/opencode-go/qwen3-embedding-8b
         dims: 1024
       providers:
         agentgateway:

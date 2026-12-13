@@ -128,7 +128,7 @@ spec:
                   client: kritika
                 allowedModels:
                   - opencode-go/dsv4.1f
-                  - opencode-go/voyage-code-4
+                  - opencode-go/qwen3-embedding-8b
         models:
           - name: minimax/m3
             provider:
@@ -199,7 +199,7 @@ spec:
               model: opencode-go/gpt-6-luna
             finalTransformation:
               temperature: "fail(\"remove\")"
-          - name: opencode-go/voyage-code-4
+          - name: opencode-go/qwen3-embedding-8b
             provider:
               custom:
                 formats:
@@ -207,7 +207,7 @@ spec:
             params:
               apiKey: ${OPENCODE_GO_API_KEY}
               baseUrl: https://opencode.ai/inference/go/openai/v1
-              model: voyage-code-4
+              model: qwen3-embedding-8b
       gateways:
         mcp:
           port: 8081
