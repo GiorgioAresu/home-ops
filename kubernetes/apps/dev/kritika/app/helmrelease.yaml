@@ -28,8 +28,14 @@ spec:
           audience: u:5:c680695e-cff3-445d-848a-49d7d0e10aa7
           privateKey:
             env: KRITIKA_FORGEJO_PRIVATE_KEY
+          # A second integration scoped to read:repository alone, so runner
+          # pods never hold a writable token.
+          runnerAudience: u:5:76b4dfef-c314-4da1-bbc4-a0566aaa1171
           webhookSecret:
             env: KRITIKA_FORGEJO_WEBHOOK_SECRET
+      embedding:
+        model: agentgateway/opencode-go/voyage-code-4
+        dims: 1024
       providers:
         agentgateway:
           type: openai
@@ -37,15 +43,14 @@ spec:
           apiKey:
             env: KRITIKA_AGENTGATEWAY_API_KEY
       review:
-        apply: false
-        model: agentgateway/opencode-go/dsv4.1f
+        model: agentgateway/opencode-go/gpt-6-luna
       trigger:
         exclude:
           - name: forks
             expr: pr.fork
       egress:
         allow:
-          - git.aresu.eu
+          - "git.aresu.eu"
           # git.aresu.eu resolves to the internal Envoy address here.
           - 10.1.1.21
         deny:
