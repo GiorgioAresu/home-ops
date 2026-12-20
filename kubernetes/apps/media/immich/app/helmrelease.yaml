@@ -173,6 +173,11 @@ spec:
                   identifier: config
             env:
               MPLCONFIGDIR: "/cache/matplotlib"
+            resources:
+              requests:
+                memory: 256Mi
+              limits:
+                memory: 2Gi
       redis:
         containers:
           main:
