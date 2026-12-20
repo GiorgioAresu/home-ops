@@ -103,14 +103,14 @@ resource "routeros_ip_dns_record" "syncthing" {
   comment  = "Managed by Terraform - SyncThing on TrueNAS"
   type     = "CNAME"
   name     = "syncthing.aresu.eu"
-  cname    = routeros_ip_dns_record.truenas.name
+  cname    = routeros_ip_dns_record.traefik.name
 }
 resource "routeros_ip_dns_record" "paperless" {
   provider = routeros.rb5009
   comment  = "Managed by Terraform - Paperless on TrueNAS"
   type     = "CNAME"
   name     = "paperless.aresu.eu"
-  cname    = routeros_ip_dns_record.truenas.name
+  cname    = routeros_ip_dns_record.traefik.name
 }
 resource "routeros_ip_dns_record" "odroid_hc4" {
   provider = routeros.rb5009
