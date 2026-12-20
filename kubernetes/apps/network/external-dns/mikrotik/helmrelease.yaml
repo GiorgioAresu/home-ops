@@ -6,14 +6,9 @@ metadata:
   name: externaldns-mikrotik
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: external-dns
-      version: 1.15.2
-      sourceRef:
-        kind: HelmRepository
-        name: external-dns-mikrotik
-      interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: externaldns-mikrotik
   values:
     fullnameOverride: &name externaldns-mikrotik
     domainFilters:
@@ -86,6 +81,7 @@ spec:
       - crd
       - gateway-httproute
       - service
+      - crd
     triggerLoopOnEvent: true
-    txtOwnerId: main
-    txtPrefix: k8s.main.%{record_type}-
+    txtOwnerId: home
+    txtPrefix: k8s.home.%{record_type}-
