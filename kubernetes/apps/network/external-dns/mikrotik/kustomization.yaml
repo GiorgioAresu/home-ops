@@ -6,3 +6,12 @@ resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./externalsecret.yaml
+  - ./prometheus-rule.yaml
+  - ./grafana-dashboard.yaml
+
+configMapGenerator:
+  - name: externaldns-dashboard
+    options:
+      disableNameSuffixHash: true
+    files:
+      - dashboard.json
