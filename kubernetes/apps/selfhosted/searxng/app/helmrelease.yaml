@@ -45,6 +45,9 @@ spec:
                   gateway.networking.k8s.io/gateway-name: envoy-internal
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: ai
+                  app.kubernetes.io/name: hermes
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: ai
                   app.kubernetes.io/name: open-webui
             toPorts:
               - ports:

@@ -29,8 +29,9 @@ agent access.
 `app/resources/config.yaml` is a read-only managed overlay mounted at
 `/etc/hermes/config.yaml` (Hermes' supported path). It pins Webapp and Dashboard
 addresses, Kanidm OIDC, the gateway topology, secret redaction, and the local
-terminal backend. Managed values take
-precedence over each profile's settings.
+terminal backend. It also selects Firecrawl for `web_extract`; SearXNG remains
+the automatically selected `web_search` backend. Managed values take precedence
+over each profile's settings.
 
 Profile configuration, `.env`, and `SOUL.md` live on the PVC. The deployment
 does not seed or rewrite profile files at startup. Hermes' per-profile command

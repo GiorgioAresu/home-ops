@@ -26,6 +26,9 @@ telemetry:
     enabled: false
     send: false
 
+web:
+  extract_backend: firecrawl
+
 webapp:
   enabled: true
   host: 0.0.0.0
