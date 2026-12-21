@@ -196,8 +196,12 @@ spec:
                   - type: responses
             params:
               apiKey: ${OPENCODE_GO_API_KEY}
-              baseUrl: https://opencode.ai/zen/go/v1
-              model: opencode-go/gpt-6-luna
+              baseUrl: https://opencode.ai/inference/go/openai/v1
+              model: gpt-6-luna
+            # OpenCode Go requires a session ID on requests to its Go models.
+            requestTransformation:
+              set:
+                x-opencode-session: '"kritika-review"'
             finalTransformation:
               temperature: 'fail("remove")'
           - name: opencode-go/qwen3-embedding-8b
