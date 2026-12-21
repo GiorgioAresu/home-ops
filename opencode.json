@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "kguardian": {
+        "type": "remote",
+        "url": "https://kguardian.aresu.eu/mcp"
+      }
+    }
+  }
+}
