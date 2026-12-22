@@ -187,6 +187,11 @@ spec:
               apiKey: ${OPENCODE_GO_API_KEY}
               baseUrl: https://opencode.ai/inference/go/openai/v1
               model: deepseek-v4.1-flash
+            # OpenCode Go requires a session ID on requests to its Go models. Keep
+            # the caller's own ID, and give a caller without one, like kritika, a fixed ID.
+            requestTransformation:
+              set:
+                x-opencode-session: '"x-opencode-session" in request.headers ? request.headers["x-opencode-session"] : "kritika-review"'
             finalTransformation:
               temperature: 'fail("remove")'
           - name: opencode-go/gpt-6-luna

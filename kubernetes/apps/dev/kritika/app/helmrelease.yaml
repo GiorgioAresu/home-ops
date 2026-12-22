@@ -43,7 +43,9 @@ spec:
           apiKey:
             env: KRITIKA_AGENTGATEWAY_API_KEY
       review:
-        model: agentgateway/opencode-go/gpt-6-luna
+        # Agent Gateway forwards kritika's chat completions as chat completions, and
+        # OpenCode Go serves gpt-6-luna on the responses API alone.
+        model: agentgateway/opencode-go/dsv4.1f
       trigger:
         exclude:
           - name: forks
