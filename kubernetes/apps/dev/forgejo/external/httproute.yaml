@@ -30,7 +30,7 @@ spec:
             port: 443
             statusCode: 302
     - backendRefs:
-        - name: forgejo-docker-anubis
+        - name: forgejo-anubis
           port: 8080
       filters:
         - type: RequestHeaderModifier

@@ -49,13 +49,6 @@ resource "routeros_ip_dns_record" "traefik" {
   name     = "traefik.aresu.eu"
   address  = "10.1.1.21"
 }
-resource "routeros_ip_dns_record" "git" {
-  provider = routeros.rb5009
-  comment  = "Managed by Terraform - ForgeJo on TrueNAS"
-  type     = "CNAME"
-  name     = "git.aresu.eu"
-  cname    = routeros_ip_dns_record.traefik.name
-}
 resource "routeros_ip_dns_record" "garage_s3" {
   provider = routeros.rb5009
   comment  = "Managed by Terraform - Garage on TrueNAS"
