@@ -20,3 +20,31 @@ spec:
     name: flux-system
     namespace: flux-system
   targetNamespace: dev
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: forgejo-app
+spec:
+  components:
+    - ../../../../components/anubis
+    - ../../../../components/kopiur/backup
+    - ../../../../components/valkey
+  interval: 1h
+  path: "./kubernetes/apps/dev/forgejo/app"
+  postBuild:
+    substitute:
+      APP: forgejo
+      APP_NAMESPACE: dev
+      KOPIUR_CAPACITY: 10Gi
+      KOPIUR_MOVER_UID: "1000"
+      KOPIUR_MOVER_GID: "1000"
+      ANUBIS_TARGET: http://forgejo-http.dev.svc.cluster.local:3000
+      ANUBIS_MEM_LIMIT: 384Mi
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: dev

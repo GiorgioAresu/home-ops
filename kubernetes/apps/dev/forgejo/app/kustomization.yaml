@@ -5,8 +5,7 @@ kind: Kustomization
 resources:
   - ./backendtrafficpolicy.yaml
   - ./ciliumnetworkpolicy.yaml
+  - ./ciliumnetworkpolicy-egress.yaml
   - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./externalsecret.yaml
-  - ./kanidmoauth2client.yaml
-  - ./httproute.yaml

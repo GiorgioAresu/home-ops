@@ -9,11 +9,14 @@ spec:
     kind: OCIRepository
     name: forgejo
   interval: 30m
+  suspend: true
   values:
     gitea:
       admin:
         username: ""
       config:
+        authorized_integration:
+          ALLOWED_DOMAINS: kritika.aresu.eu
         cache:
           ENABLED: true
           ADAPTER: redis
