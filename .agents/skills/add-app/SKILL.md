@@ -12,8 +12,7 @@ Scaffolds `kubernetes/apps/<namespace>/<app>/` with a Flux Kustomization (`ks.ya
 | `kubernetes/apps/network/echo-server` | Minimal stateless app + route |
 | `kubernetes/apps/network/towonel-agent` | Custom probes |
 | `kubernetes/apps/selfhosted/homepage` | Secrets, config file via configMapGenerator |
-| `kubernetes/apps/ai/open-webui` | dragonfly dependency, kopiur-backed persistence |
-| `kubernetes/apps/selfhosted/searxng` | Custom probes, CiliumNetworkPolicy, dragonfly dependency |
+| `kubernetes/apps/selfhosted/searxng` | Custom probes, CiliumNetworkPolicy, valkey dependency |
 
 ## Step 1: Gather details
 

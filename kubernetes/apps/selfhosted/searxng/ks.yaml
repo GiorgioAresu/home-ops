@@ -6,15 +6,14 @@ metadata:
   name: searxng
 spec:
   components:
-    - ../../../../components/dragonfly
-  dependsOn:
-    - name: dragonfly-operator
-      namespace: database
+    - ../../../../components/valkey
   interval: 1h
   path: "./kubernetes/apps/selfhosted/searxng/app"
   postBuild:
     substitute:
       APP: searxng
+      APP_NAMESPACE: selfhosted
+      VALKEY_MAXMEMORY_POLICY: allkeys-lru
   prune: true
   sourceRef:
     kind: GitRepository

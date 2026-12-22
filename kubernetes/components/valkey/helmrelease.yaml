@@ -1,0 +1,168 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Consumers set APP and APP_NAMESPACE in their postBuild.substitute values.
+# Cache-only consumers can set VALKEY_MAXMEMORY_POLICY to allkeys-lru there.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ${APP}-valkey
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: ${APP}-valkey
+  interval: 30m
+  values:
+    controllers:
+      valkey:
+        type: deployment
+        pod:
+          automountServiceAccountToken: false
+          securityContext:
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+        replicas: 1
+        strategy: Recreate
+        containers:
+          server:
+            image:
+              repository: docker.io/valkey/valkey
+              tag: 9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
+            args:
+              - --bind
+              - 0.0.0.0
+              - --protected-mode
+              - "no"
+              - --dir
+              - /data
+              - --dbfilename
+              - dump.rdb
+              - --save
+              - "300 1"
+              - --appendonly
+              - "no"
+              - --maxmemory
+              - 512mb
+              - --maxmemory-policy
+              - ${VALKEY_MAXMEMORY_POLICY:=noeviction}
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec: &ping
+                    command:
+                      - /bin/sh
+                      - -ec
+                      - "test \"$(valkey-cli -h 127.0.0.1 ping)\" = PONG"
+                  failureThreshold: 60
+                  periodSeconds: 5
+                  timeoutSeconds: 2
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec: *ping
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec: *ping
+                  periodSeconds: 5
+                  timeoutSeconds: 2
+            resources:
+              requests:
+                cpu: 25m
+                memory: 256Mi
+              limits:
+                memory: 768Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+              runAsGroup: 1000
+              runAsUser: 999
+          exporter:
+            image:
+              repository: docker.io/oliver006/redis_exporter
+              tag: v1.100.0@sha256:726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9
+            env:
+              REDIS_ADDR: redis://127.0.0.1:6379
+            resources:
+              requests:
+                cpu: 5m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
+              runAsGroup: 59000
+              runAsUser: 59000
+    networkpolicies:
+      valkey:
+        type: cilium
+        endpointSelector:
+          matchLabels:
+            app.kubernetes.io/controller: valkey
+            app.kubernetes.io/instance: ${APP}-valkey
+            app.kubernetes.io/name: ${APP}-valkey
+        ingress:
+          # Only pods from the consuming app can reach Valkey.
+          - fromEndpoints:
+              - matchLabels:
+                  app.kubernetes.io/name: ${APP}
+                  k8s:io.kubernetes.pod.namespace: ${APP_NAMESPACE}
+            toPorts:
+              - ports:
+                  - port: "6379"
+                    protocol: TCP
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: observability
+                  app.kubernetes.io/name: prometheus
+            toPorts:
+              - ports:
+                  - port: "9121"
+                    protocol: TCP
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        forceRename: ${APP}-valkey
+        size: 512Mi
+        storageClass: miroir-local
+        advancedMounts:
+          valkey:
+            server:
+              - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+    service:
+      valkey:
+        type: ClusterIP
+        controller: valkey
+        forceRename: ${APP}-valkey
+        ports:
+          redis:
+            port: 6379
+          metrics:
+            port: 9121
+    serviceMonitor:
+      valkey:
+        service:
+          identifier: valkey
+        endpoints:
+          - port: metrics
+            interval: 30s
