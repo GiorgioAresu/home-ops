@@ -81,7 +81,6 @@ spec:
       - crd
       - gateway-httproute
       - service
-      - crd
     triggerLoopOnEvent: true
-    txtOwnerId: home
-    txtPrefix: k8s.home.%{record_type}-
+    txtOwnerId: main
+    txtPrefix: k8s.main.%{record_type}-
