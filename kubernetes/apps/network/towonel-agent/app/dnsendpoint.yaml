@@ -6,7 +6,11 @@ metadata:
   name: towonel-agent
 spec:
   endpoints:
+    - dnsName: towonel-edge-v4.aresu.eu
+      recordType: A
+      targets:
+        - 54.36.18.175
     - dnsName: ingress-ext.aresu.eu
       recordType: CNAME
       targets:
-        - &endpoint edge-eu.towonel.dev
+        - &endpoint towonel-edge-v4.aresu.eu
