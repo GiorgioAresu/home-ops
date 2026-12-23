@@ -9,3 +9,4 @@ resources:
   - ./grafanafolder.yaml
   - ./grafanadashboard.yaml
   - ./prometheusrule.yaml
+  - ./ciliumnetworkpolicy.yaml

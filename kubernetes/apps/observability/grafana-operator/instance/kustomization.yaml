@@ -7,3 +7,4 @@ resources:
   - ./grafanaserviceaccount.yaml
   - ./kanidmgroups.yaml
   - ./kanidmoauth2client.yaml
+  - ./ciliumnetworkpolicy-grafana.yaml

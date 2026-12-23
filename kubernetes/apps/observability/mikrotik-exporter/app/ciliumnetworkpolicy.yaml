@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mikrotik-exporter-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: mikrotik-exporter
+      app.kubernetes.io/instance: mikrotik-exporter
+  ingress:
+    # Metrics scraped by Prometheus via the mikrotik-exporter ServiceMonitor
+    # on pod port 49090.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
+            app.kubernetes.io/instance: kube-prometheus-stack
+      toPorts:
+        - ports:
+            - port: "49090"
+              protocol: TCP
