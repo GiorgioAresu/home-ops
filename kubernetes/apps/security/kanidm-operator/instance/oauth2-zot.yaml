@@ -5,7 +5,7 @@ metadata:
   name: zot
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
     namespace: security
   displayname: Zot
   origin: https://registry.aresu.eu/
@@ -18,6 +18,13 @@ spec:
         - profile
         - email
         - groups
+  claimMap:
+    - name: zot_groups
+      valuesMap:
+        - group: registry_ui_users@idm.aresu.eu
+          values:
+            - registry_ui_users
+      joinStrategy: array
   strictRedirectUrl: true
   allowInsecureClientDisablePkce: true
   disableConsentPrompt: true
@@ -28,7 +35,7 @@ metadata:
   name: registry-ui-users
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
     namespace: security
   kanidmName: registry_ui_users
   members:

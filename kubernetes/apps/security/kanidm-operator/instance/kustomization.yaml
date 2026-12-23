@@ -7,6 +7,7 @@ resources:
   - ./backup-repository.yaml
   - ./backup-schedule.yaml
   - ./certificate.yaml
+  - ./ciliumnetworkpolicy-sso.yaml
   - ./kanidm.yaml
   - ./kanidmpersonaccount.yaml
   - ./oauth2-garage-ui.yaml

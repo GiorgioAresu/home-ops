@@ -13,7 +13,7 @@ metadata:
   name: idm-all-accounts
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
   kanidmName: idm_all_accounts
   accountPolicy:
     authSessionExpiry: 2592000
@@ -25,7 +25,7 @@ metadata:
   name: idm-all-persons
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
   kanidmName: idm_all_persons
   accountPolicy:
     authSessionExpiry: 2592000

@@ -5,7 +5,7 @@ metadata:
   name: forgejo-admins
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
     namespace: security
   kanidmName: forgejo_admins
   members:
@@ -17,7 +17,7 @@ metadata:
   name: forgejo-users
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
     namespace: security
   kanidmName: forgejo_users
   members:

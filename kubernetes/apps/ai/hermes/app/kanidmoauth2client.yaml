@@ -8,7 +8,7 @@ metadata:
   name: hermes
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
     namespace: security
   displayname: Hermes
   origin: https://hermes.aresu.eu/

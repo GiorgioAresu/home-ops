@@ -5,7 +5,7 @@ metadata:
   name: grafana-admins
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
     namespace: security
   kanidmName: grafana_admins
   members:

@@ -6,7 +6,7 @@ metadata:
   name: hermes-admins
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
     namespace: security
   kanidmName: hermes_admins
   members:

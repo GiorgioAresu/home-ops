@@ -5,7 +5,7 @@ metadata:
   name: giorgio
 spec:
   kanidmRef:
-    name: kanidm
+    name: sso
     namespace: security
   personAttributes:
     displayname: Giorgio Aresu
