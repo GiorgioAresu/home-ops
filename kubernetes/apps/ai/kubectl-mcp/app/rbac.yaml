@@ -127,7 +127,6 @@ rules:
       - storage.k8s.io
       - talos.dev
       - toolhive.stacklok.dev
-      - towonel.io
       - tuppr.home-operations.com
       - upgrade.cattle.io
     resources:

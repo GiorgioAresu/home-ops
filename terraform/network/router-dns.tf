@@ -347,7 +347,7 @@ resource "routeros_ip_dns_record" "immich_frame" {
 
 resource "routeros_ip_dns_record" "zimablade" {
   provider = routeros.rb5009
-  comment  = "Managed by Terraform - Odroid HC4 offsite backup target"
+  comment  = "Managed by Terraform - ZimaBlade TrueNAS at the second site"
   type     = "A"
   name     = "zimablade.aresu.eu"
   address  = "10.17.100.50"

@@ -29,19 +29,10 @@ spec:
     # These unprivileged Gateway ports remain :8080/:8443 on the dataplane.
     # Match the real TCP source before Envoy reads any PROXY v2 metadata.
     - fromCIDR:
-        - 10.1.1.41/32
+        - 10.254.45.2/32
       toPorts:
         - ports:
             - port: "8080"
               protocol: TCP
-            - port: "8443"
-              protocol: TCP
-    # Let towonel-agent reach the Envoy external Gateway for its tunnel.
-    - fromEndpoints:
-        - matchLabels:
-            io.kubernetes.pod.namespace: network
-            app.kubernetes.io/name: towonel-agent
-      toPorts:
-        - ports:
             - port: "8443"
               protocol: TCP

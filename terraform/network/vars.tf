@@ -115,6 +115,11 @@ variable "wireguard_home_private_key" {
   sensitive   = true
   description = "Private key for wireguard server"
 }
+variable "icarus_wireguard_public_key" {
+  type        = string
+  sensitive   = false
+  description = "Public key for the Icarus public edge WireGuard peer"
+}
 variable "wireguard_proton_private_key" {
   type        = string
   sensitive   = true
