@@ -1,5 +1,6 @@
 ---
 # Managed infrastructure overlay; profile preferences remain on the PVC.
+# The gateway Webapp still reads OIDC settings from dashboard.oauth.
 dashboard:
   oauth:
     provider: self-hosted
@@ -13,6 +14,7 @@ gateway:
   multiplex_profiles: true
 
 security:
+  allow_private_urls: true
   redact_secrets: true
 
 terminal:
@@ -25,9 +27,6 @@ telemetry:
   shared_metrics:
     enabled: false
     send: false
-
-web:
-  extract_backend: firecrawl
 
 webapp:
   enabled: true

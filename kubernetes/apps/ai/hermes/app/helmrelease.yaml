@@ -56,8 +56,6 @@ spec:
               - ports:
                   - port: "9120"
                     protocol: TCP
-                  - port: "9119"
-                    protocol: TCP
     controllers:
       hermes:
         annotations:
@@ -82,7 +80,7 @@ spec:
           config-migrate:
             image: &image
               repository: docker.io/nousresearch/hermes-agent
-              tag: v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+              tag: v1.1.0@sha256:33935c28e77a282086c6e976adb9887221b846fa7f8ef775a93b8b5d47f0c84e
             command:
               - /bin/sh
               - -c
@@ -112,14 +110,17 @@ spec:
             env:
               S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: "1"
               # Hermes settings
-              HERMES_DASHBOARD: "true"
-              HERMES_DASHBOARD_HOST: 0.0.0.0
+              HERMES_DASHBOARD_OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    key: CLIENT_ID
+                    name: hermes-kanidm-oauth2-credentials
               HERMES_DASHBOARD_OIDC_CLIENT_SECRET:
                 valueFrom:
                   secretKeyRef:
-                    name: hermes-kanidm-oauth2-credentials
                     key: CLIENT_SECRET
-              HERMES_DASHBOARD_PORT: "9119"
+                    name: hermes-kanidm-oauth2-credentials
+
               HERMES_DISABLE_LAZY_INSTALLS: "true"
               HERMES_HOME: /opt/data
               HERMES_WRITE_SAFE_ROOT: /opt/data
@@ -251,22 +252,9 @@ spec:
                 port: webapp
             timeouts:
               request: 0s
-      dashboard:
-        hostnames:
-          - hermes-dash.aresu.eu
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: dashboard
     service:
       app:
         ports:
           webapp:
             appProtocol: kubernetes.io/wss
             port: 9120
-          dashboard:
-            appProtocol: kubernetes.io/wss
-            port: 9119

@@ -1,22 +1,22 @@
 # Hermes Webapp preview
 
-Hermes exposes two interfaces from the same persistent profile:
+Hermes serves its Webapp from the same persistent profile:
 
 - Native Webapp: `https://hermes.aresu.eu` (gateway port 9120).
-- Hermes Dashboard: `https://hermes-dash.aresu.eu` (port 9119).
 
-The single application container runs the gateway and Dashboard under the image's
-s6 supervisor. `gateway run` starts the gateway, which serves the Webapp;
-`HERMES_DASHBOARD=true` enables the separate Dashboard process on port 9119.
+The single application container runs the gateway under the image's
+s6 supervisor. `gateway run` starts the gateway, which serves the Webapp. The
+upstream standalone Dashboard is deprecated and being removed, so this
+deployment no longer runs it; the Webapp replaces it.
 
 Connect Hermes Desktop to `https://hermes.aresu.eu` and sign in through Kanidm.
-This endpoint uses the gateway's live session authority. The standalone Dashboard
 retains maintenance operations that require exclusive database access and can be
 refused while the gateway owns the profile, even when both processes share a container.
+This endpoint uses the gateway's live session authority.
 
 ## Image and authentication
 
-The backend and Dashboard use upstream development revision
+The backend uses upstream development revision
 `7020ea3e96c3fdbc768c5296493e186df46f075b`, not a stable release. Its published
 multi-architecture image includes the prebuilt Webapp and confidential OIDC
 support. Both interfaces share the existing Kanidm confidential client and
@@ -27,11 +27,10 @@ agent access.
 ## Configuration ownership
 
 `app/resources/config.yaml` is a read-only managed overlay mounted at
-`/etc/hermes/config.yaml` (Hermes' supported path). It pins Webapp and Dashboard
-addresses, Kanidm OIDC, the gateway topology, secret redaction, and the local
-terminal backend. It also selects Firecrawl for `web_extract`; SearXNG remains
-the automatically selected `web_search` backend. Managed values take precedence
-over each profile's settings.
+`/etc/hermes/config.yaml` (Hermes' supported path). It pins the Webapp
+address, the gateway topology, secret redaction, and the local
+terminal backend. Managed values take
+precedence over each profile's settings.
 
 Profile configuration, `.env`, and `SOUL.md` live on the PVC. The deployment
 does not seed or rewrite profile files at startup. Hermes' per-profile command
@@ -43,7 +42,7 @@ Hermes resolves secret sources and external skill directories from each profile'
 raw `config.yaml`, bypassing the machine-level overlay. `hermes doctor` likewise
 validates `model.provider` against the profile's raw `providers` section only. These settings must be
 owned exclusively by the profile: declaring them in `/etc/hermes/config.yaml`
-causes every Dashboard config save to strip them from the profile, even though
+causes every profile config save to strip them from the profile, even though
 their runtime readers cannot inherit the managed values.
 
 ### Named profiles
@@ -132,15 +131,15 @@ body of `output-styles/simple-english.md`. Keep both on the same tag.
 
 Deploy the overlay change removing `secrets.command` and `skills.external_dirs`
 before restoring either profile. Verify those sections are absent from the live
-`/etc/hermes/config.yaml`; otherwise the next Dashboard save will strip them again.
+`/etc/hermes/config.yaml`; otherwise the next config save will strip them again.
 
 With an explicitly authorized live repair, back up the current profile files,
 then merge only the settings above into `homelab-operator` and
 `home-assistant-helper`. Do not restore whole historical configs: that would undo
-recent Dashboard edits. Restart the gateway after restoration so it rebuilds
+recent config edits. Restart the gateway after restoration so it rebuilds
 profile credential scopes and MCP connections.
 
-Validate both profiles by saving an unrelated preference in the Dashboard and
+Validate both profiles by saving an unrelated preference and
 confirming these settings remain in their files. After a gateway restart, verify
 shared skills appear (subject to each profile's disabled list), Agent Gateway requests
 succeed, and MCP connections no longer report a missing `AGENTGATEWAY_API_KEY`. Never
@@ -186,8 +185,8 @@ shared backend and can migrate configuration or session databases.
 After Flux deploys the PR, check:
 
 1. All init containers complete and the gateway heartbeat stays fresh.
-2. The Webapp and Dashboard require sign-in, and a permitted Kanidm account can
-   complete each flow.
+2. The Webapp's `/api/status` reports `auth_required: true` and lists
+   `self-hosted` in `auth_providers`. A permitted Kanidm account can sign in.
 3. An account outside `hermes_admins` cannot obtain access.
 4. The Webapp lists the intended profiles and can create a chat, stream a reply,
    and continue it after a browser reload. Check old-session adoption separately;
