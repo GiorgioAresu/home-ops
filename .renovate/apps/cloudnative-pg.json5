@@ -1,0 +1,37 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // CNPG uses imageName rather than image, so the Kubernetes manager misses it.
+  // Capture only the tag: the generic annotation manager would capture the entire
+  // registry/name:tag reference as currentValue, which is not a Docker version.
+  customManagers: [
+    {
+      customType: "regex",
+      description: "Track CloudNativePG PostgreSQL image tags and optional digests",
+      managerFilePatterns: ["/^kubernetes/.+\\.ya?ml$/"],
+      matchStrings: [
+        "imageName:[ \\t]*[\"']?(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[^\\s\"'@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?",
+      ],
+      datasourceTemplate: "docker",
+      versioningTemplate: "docker",
+    },
+  ],
+  packageRules: [
+    {
+      description: "Pin CloudNativePG PostgreSQL images to immutable digests",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      pinDigests: true,
+    },
+    {
+      // The PostgreSQL major is encoded in the components/cnpg/pgNN directory and is
+      // bound to the object store prefix there, so a major bump is a deliberate
+      // directory copy, never a tag change. Blocking majors outright keeps this
+      // correct without having to edit a version constraint on every upgrade.
+      description: "Never bump the CloudNativePG operand across a major version",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+  ],
+}
