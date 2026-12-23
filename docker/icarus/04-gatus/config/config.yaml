@@ -1,0 +1,31 @@
+---
+endpoints:
+  - name: status page
+    group: home
+    url: https://status.aresu.eu
+    interval: 1m
+    ui:
+      hide-url: true
+      hide-hostname: true
+    conditions:
+      - "[STATUS] == 200"
+
+  - name: ZimaBlade Garage
+    group: edge
+    url: http://10.17.100.50:3903/health
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+
+storage:
+  type: sqlite
+  caching: true
+  path: ${GATUS_CONFIG_PATH}/gatus.db
+
+ui:
+  title: Status | Icarus
+  header: Edge status
+  logo: https://avatars.githubusercontent.com/u/6213398
+
+web:
+  port: ${GATUS_WEB_PORT}

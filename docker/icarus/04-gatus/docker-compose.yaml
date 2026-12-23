@@ -1,0 +1,29 @@
+---
+name: gatus
+
+services:
+  gatus:
+    image: ghcr.io/twin/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
+    container_name: gatus
+    restart: unless-stopped
+    environment:
+      GATUS_DELAY_START_SECONDS: 5
+      GATUS_CONFIG_PATH: /config
+      GATUS_WEB_PORT: 8080
+    volumes:
+      - gatus-config:/config
+    configs:
+      - source: gatus_config
+        target: /config/config.yaml
+
+volumes:
+  gatus-config:
+
+configs:
+  gatus_config:
+    file: ./config/config.yaml
+
+networks:
+  default:
+    name: edge
+    external: true
