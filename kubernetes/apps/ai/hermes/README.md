@@ -10,8 +10,6 @@ upstream standalone Dashboard is deprecated and being removed, so this
 deployment no longer runs it; the Webapp replaces it.
 
 Connect Hermes Desktop to `https://hermes.aresu.eu` and sign in through Kanidm.
-retains maintenance operations that require exclusive database access and can be
-refused while the gateway owns the profile, even when both processes share a container.
 This endpoint uses the gateway's live session authority.
 
 ## Image and authentication
@@ -19,18 +17,20 @@ This endpoint uses the gateway's live session authority.
 The backend uses upstream development revision
 `7020ea3e96c3fdbc768c5296493e186df46f075b`, not a stable release. Its published
 multi-architecture image includes the prebuilt Webapp and confidential OIDC
-support. Both interfaces share the existing Kanidm confidential client and
-generated Secret, using `/auth/callback` on their respective hostnames. Kanidm's
+support. The Webapp uses the existing Kanidm confidential client and generated
+Secret, using `/auth/callback` on its hostname. Kanidm's
 scope map restricts access to `hermes_admins`. Every admitted account has full
-agent access.
+agent access. The gateway Webapp reads its OIDC provider from `dashboard.oauth`
+and its client credentials from `HERMES_DASHBOARD_OIDC_CLIENT_ID` and
+`HERMES_DASHBOARD_OIDC_CLIENT_SECRET`.
 
 ## Configuration ownership
 
 `app/resources/config.yaml` is a read-only managed overlay mounted at
 `/etc/hermes/config.yaml` (Hermes' supported path). It pins the Webapp
-address, the gateway topology, secret redaction, and the local
-terminal backend. Managed values take
-precedence over each profile's settings.
+address, Kanidm OIDC, the gateway topology, secret redaction, private URL
+access, and the local terminal backend. Managed values take precedence over
+each profile's settings.
 
 Profile configuration, `.env`, and `SOUL.md` live on the PVC. The deployment
 does not seed or rewrite profile files at startup. Hermes' per-profile command
