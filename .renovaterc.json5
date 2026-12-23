@@ -8,5 +8,16 @@
     "local>GiorgioAresu/home-ops//.renovate/groups.json5",
     "local>GiorgioAresu/home-ops//.renovate/autoMerge.json5",
     "local>GiorgioAresu/home-ops//.renovate/apps/actual.json5",
+  ],
+  customManagers: [
+    {
+      description: "Process tool versions pinned in .kritika.yaml",
+      customType: "regex",
+      managerFilePatterns: ["/^\\.kritika\\.yaml$/"],
+      matchStrings: [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?\\n\\s*\"?(?:aqua|packslip):[^\"\\s]+\"?:[ \\t]*\"?(?<currentValue>[^\"\\s]+)\"?"
+      ],
+      versioningTemplate: "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    }
   ]
 }
