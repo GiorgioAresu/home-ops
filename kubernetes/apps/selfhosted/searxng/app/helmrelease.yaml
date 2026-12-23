@@ -69,7 +69,7 @@ spec:
           main:
             image:
               repository: ghcr.io/searxng/searxng
-              tag: 2026.12.22-3293be4ab@sha256:127768789e7e84ea56423af4c2d8c0033907cfa9f77a94a2e7e2789c062e3b89
+              tag: 2026.12.23-bb5d8579f@sha256:0ec4fa73701ebc522f00a0158e35effe05784d5e2195a000809bf18bc3d77b1a
             env:
               SEARXNG_BASE_URL: https://search.aresu.eu
               SEARXNG_PORT: &httpPort 8080
