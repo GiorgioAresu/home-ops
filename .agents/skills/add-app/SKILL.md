@@ -10,7 +10,7 @@ Scaffolds `kubernetes/apps/<namespace>/<app>/` with a Flux Kustomization (`ks.ya
 | Reference app | Shows |
 |---|---|
 | `kubernetes/apps/network/echo-server` | Minimal stateless app + route |
-| `kubernetes/apps/network/towonel-agent` | Custom probes |
+| `kubernetes/apps/ai/home-assistant-mcp` | Custom probes, CiliumNetworkPolicy |
 | `kubernetes/apps/selfhosted/homepage` | Secrets, config file via configMapGenerator |
 | `kubernetes/apps/selfhosted/searxng` | Custom probes, CiliumNetworkPolicy, valkey dependency |
 
