@@ -7,6 +7,8 @@ metadata:
 spec:
   endpointSelector:
     matchLabels:
+      # The kopiur chart labels controller pods with
+      # app.kubernetes.io/component, as shown in the rendered Deployment.
       app.kubernetes.io/name: kopiur
       app.kubernetes.io/instance: kopiur
       app.kubernetes.io/component: controller
@@ -17,7 +19,6 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
             app.kubernetes.io/name: prometheus
-            app.kubernetes.io/instance: kube-prometheus-stack
       toPorts:
         - ports:
             - port: "8081"

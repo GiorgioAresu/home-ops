@@ -12,11 +12,11 @@ spec:
   ingress:
     # Metrics scraped by Prometheus via the reloader PodMonitor, which
     # targets the pod IP directly on port 9090; reloader has no Service.
+    # The pod has no other ingress, so this single rule covers all of it.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
             app.kubernetes.io/name: prometheus
-            app.kubernetes.io/instance: kube-prometheus-stack
       toPorts:
         - ports:
             - port: "9090"

@@ -10,7 +10,11 @@ upstream standalone Dashboard is deprecated and being removed, so this
 deployment no longer runs it; the Webapp replaces it.
 
 Connect Hermes Desktop to `https://hermes.aresu.eu` and sign in through Kanidm.
-This endpoint uses the gateway's live session authority.
+This endpoint uses the gateway's live session authority. The upstream
+standalone Dashboard was the only interface for maintenance operations that
+require exclusive database access. With it removed, stop the gateway or scale
+the `hermes` Deployment to zero, then run those operations against the profile
+directly.
 
 ## Image and authentication
 

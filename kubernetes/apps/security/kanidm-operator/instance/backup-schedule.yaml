@@ -21,6 +21,6 @@ spec:
     monthly: 6
     minAge: 24h
   # Standard 5-field cron (unlike CloudNativePG's six). 02:30 sits in the gap
-  # between the CNPG backups at 02:00 and Kopia's full maintenance at 03:00.
+  # between the CNPG backups at 02:00 and kopiur's full maintenance at 03:00.
   schedule: 30 2 * * *
   timeZone: Europe/Rome
