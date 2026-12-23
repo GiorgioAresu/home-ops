@@ -61,8 +61,8 @@ configs:
               - X25519
               - CurveP256
 networks:
-  proxy:
-    name: proxy
+  apps:
+    name: apps
 services:
   traefik:
     configs:
@@ -84,7 +84,7 @@ services:
       - traefik.http.routers.dashboard.middlewares=dashboard-auth
       - traefik.http.middlewares.dashboard-auth.basicauth.users=${TRAEFIK_API_BASICAUTH_DASHBOARD}
     networks:
-      - proxy
+      - apps
     ports:
       - 10.1.1.21:80:80/tcp
       - 10.1.1.21:443:443/tcp

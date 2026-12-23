@@ -9,8 +9,8 @@ configs:
     environment: ZOT_SESSION_KEYS
 name: zot
 networks:
-  proxy:
-    name: proxy
+  apps:
+    name: apps
     external: true
 services:
   zot:
@@ -28,7 +28,7 @@ services:
       traefik.http.routers.zot.rule: Host(`registry.aresu.eu`)
       traefik.http.services.zot.loadbalancer.server.port: '5000'
     networks:
-      - proxy
+      - apps
     restart: unless-stopped
     volumes:
       - ./config/config.json:/etc/zot/config.json:ro

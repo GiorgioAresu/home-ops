@@ -24,7 +24,7 @@ configs:
       [admin]
       api_bind_addr = "0.0.0.0:3903"
 networks:
-  proxy:
+  apps:
     external: true
 services:
   garage:
@@ -52,7 +52,7 @@ services:
       - traefik.http.services.garage-web.loadbalancer.healthCheck.path=/health
       - traefik.http.services.garage-web.loadbalancer.healthCheck.port=3903
     networks:
-      - proxy
+      - apps
     restart: unless-stopped
     volumes:
       - meta:/var/lib/garage/meta
@@ -73,7 +73,7 @@ services:
       - traefik.http.routers.garage-ui.service=garage-ui
       - traefik.http.services.garage-ui.loadbalancer.server.port=3909
     networks:
-      - proxy
+      - apps
     restart: unless-stopped
 volumes:
   data:

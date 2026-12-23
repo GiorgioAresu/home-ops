@@ -9,7 +9,7 @@ Apps live in `docker/<host>/NN-<app>/docker-compose.yaml`, deployed GitOps-style
 
 | Host | Proxy | Network | Reference apps |
 |---|---|---|---|
-| `truenas` (TrueNAS) | traefik (`01-traefik`, docker provider, `exposedByDefault: false`, wildcard `*.aresu.eu`) | `apps`, or `network_mode: host` | `04-garage` (bind-mount storage), `02-exporters` (host network) |
+| `truenas` (TrueNAS) | traefik (`01-traefik`, docker provider, `exposedByDefault: false`, wildcard `*.aresu.eu`) | `apps`, or `network_mode: host` | `03-garage` (bind-mount storage), `02-exporters` (host network) |
 | `zimablade` (TrueNAS) | traefik (`01-traefik`, docker provider, `exposedByDefault: false`, wildcard `*.paola.aresu.eu`) | `apps`, or `network_mode: host` | `02-exporters` (host network) |
 | `odroidhc4` (Armbian) | NONE | `apps`, or `network_mode: host` | `02-exporters` (host network) |
 
@@ -27,7 +27,7 @@ Apps live in `docker/<host>/NN-<app>/docker-compose.yaml`, deployed GitOps-style
 3. **Secrets**: add `VAR_NAME: op://<vault>/<item>/<field>` under `external_secrets` in `docker/<host>/.doco-cd.yaml`, reference as `${VAR_NAME}` in the compose file. Use the item's **real field names** (ask the user; never guess) — doco-cd injects these as env vars at deploy time.
 
 4. **Expose it** (only if it serves HTTP):
-   - **truenas** and **zimablade**: traefik is label-based, see `03-git`. Confirm the intended exposure with the user instead of inventing label conventions.
+   - **truenas** and **zimablade**: traefik is label-based, see `03-garage`. Confirm the intended exposure with the user instead of inventing label conventions.
    - Only publish `ports:` directly for non-HTTP protocols (see towonel: 22, 51820/udp).
 
 5. **Verify**: `docker compose -f docker/<host>/NN-<app>/docker-compose.yaml config --quiet` (unset `${VAR}` warnings are expected). Show the user the files before committing. Commit style: `feat(<app>): Deploy to NAS`.
