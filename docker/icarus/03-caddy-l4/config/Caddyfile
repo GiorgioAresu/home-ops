@@ -1,0 +1,108 @@
+{
+	email {$CADDY_ACME_EMAIL}
+	http_port 8080
+	https_port 8443
+
+	layer4 {
+		:443 {
+			matching_timeout 15s
+			# Edge-terminated names and edge-local dashboards.
+			@local tls sni {$VPS_LOCAL_HOSTS}
+			route @local {
+				proxy {
+					proxy_protocol v2
+					upstream 127.0.0.1:8443
+				}
+			}
+			# Names that terminate TLS on the ZimaBlade Traefik.
+			@zimablade tls sni truenas.paola.aresu.eu dococd.paola.aresu.eu
+			route @zimablade {
+				proxy {
+					proxy_protocol v2
+					upstream 10.17.100.50:443
+				}
+			}
+			# Every other name terminates TLS in the home cluster.
+			route {
+				proxy {
+					proxy_protocol v2
+					upstream 10.1.1.201:8443
+				}
+			}
+		}
+		:80 {
+			@local_http http host {$VPS_LOCAL_HOSTS}
+			route @local_http {
+				proxy {
+					proxy_protocol v2
+					upstream 127.0.0.1:8080
+				}
+			}
+			route {
+				proxy {
+					proxy_protocol v2
+					upstream 10.1.1.201:8080
+				}
+			}
+		}
+		:22 {
+			route {
+				proxy {
+					proxy_protocol v2
+					upstream 10.1.1.201:8022
+				}
+			}
+		}
+	}
+
+	servers :8443 {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 2s
+				allow 127.0.0.1/32
+			}
+			tls
+		}
+	}
+	servers :8080 {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 2s
+				allow 127.0.0.1/32
+			}
+		}
+	}
+
+	log default {
+		output stdout
+		format json
+	}
+}
+
+icarus-doco-cd.aresu.eu {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
+	reverse_proxy doco-cd:8880
+}
+
+icarus-gatus.aresu.eu {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
+	reverse_proxy gatus:8080
+}
+
+hass.paola.aresu.eu, homeassistant-paola.aresu.eu {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
+	reverse_proxy 10.17.100.51:8123 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Host {host}
+		header_up X-Forwarded-Proto https
+	}
+}

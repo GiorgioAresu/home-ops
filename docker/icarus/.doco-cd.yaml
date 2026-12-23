@@ -1,0 +1,14 @@
+---
+name: icarus
+working_dir: ./docker/icarus
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+external_secrets:
+  CADDY_ACME_EMAIL: op://Services/LetsEncrypt/username
+  CROWDSEC_BOUNCER_API_KEY: op://Automation/CrowdSec - Icarus Firewall Bouncer/password
+force_recreate: false
+reconciliation:
+  enabled: true
+  interval: 3600
