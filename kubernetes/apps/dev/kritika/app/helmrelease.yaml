@@ -54,7 +54,7 @@ spec:
         allow:
           - "git.aresu.eu"
           # git.aresu.eu resolves to the internal Envoy address here.
-          - 10.1.1.21
+          - 10.1.1.201
         deny:
           - 10.244.0.0/16
     env:
