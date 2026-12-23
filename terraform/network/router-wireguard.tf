@@ -140,6 +140,22 @@ resource "routeros_interface_wireguard_peer" "travel_router" {
   private_key          = var.wireguard_travel_router_private_key
   public_key           = var.wireguard_travel_router_public_key
 }
+resource "routeros_interface_wireguard_peer" "icarus" {
+  provider             = routeros.rb5009
+  comment              = "Managed by Terraform - Icarus public edge"
+  allowed_address      = ["10.254.45.2/32"]
+  client_address       = "10.254.45.2/32"
+  client_dns           = "10.17.100.1"
+  client_endpoint      = null
+  client_keepalive     = "25s"
+  client_listen_port   = null
+  disabled             = false
+  interface            = routeros_interface_wireguard.home.name
+  name                 = "Icarus"
+  persistent_keepalive = "25s"
+  preshared_key        = null
+  public_key           = var.icarus_wireguard_public_key
+}
 resource "routeros_interface_wireguard_peer" "proton_vpn" {
   provider             = routeros.rb5009
   comment              = "Managed by Terraform - Proton VPN"

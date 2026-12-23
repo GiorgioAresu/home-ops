@@ -9,9 +9,6 @@ spec:
   chartRef:
     kind: OCIRepository
     name: vlmcsd
-  # dependsOn:
-  #   - name: cloudflared
-  #     namespace: network
   values:
     controllers:
       vlmcsd:

@@ -45,19 +45,6 @@ resource "routeros_ip_firewall_nat" "syncthing_udp" {
   log               = false
 }
 
-resource "routeros_ip_firewall_nat" "ingress" {
-  provider          = routeros.rb5009
-  comment           = "Managed by Terraform - Ingress"
-  disabled          = false
-  action            = "dst-nat"
-  chain             = "dstnat"
-  protocol          = "tcp"
-  in_interface_list = routeros_interface_list.wan.name
-  dst_port          = 443
-  to_addresses      = "10.1.1.201"
-  log               = false
-}
-
 resource "routeros_ip_firewall_nat" "qbittorrent_tcp" {
   provider          = routeros.rb5009
   comment           = "Managed by Terraform - QBittorrent TCP"
@@ -259,6 +246,88 @@ resource "routeros_ip_firewall_filter" "allow_vpn_exit_vlan_forward" {
   src_address   = routeros_ip_dhcp_server_network.vpn_exit.address
   out_interface = routeros_interface_wireguard.vpn_exit.name
   action        = "accept"
+}
+
+# Icarus public edge: allow only the origins it serves, then drop all other traffic.
+# The VPS routes 10.1.1.200/28 and 10.17.100.0/24 over WireGuard, so these drops
+# are the gate that keeps it away from the 10.17.1.0/24 management network,
+# including the router itself, and other hosts.
+resource "routeros_ip_firewall_filter" "input_drop_icarus" {
+  provider     = routeros.rb5009
+  comment      = "Managed by Terraform - Drop Icarus traffic to the router"
+  action       = "drop"
+  chain        = "input"
+  src_address  = "10.254.45.2"
+  place_before = routeros_ip_firewall_filter.input_accept_established.id
+}
+
+resource "routeros_ip_firewall_filter" "forward_drop_icarus_default" {
+  provider     = routeros.rb5009
+  comment      = "Managed by Terraform - Drop Icarus traffic except explicit origins"
+  action       = "drop"
+  chain        = "forward"
+  src_address  = "10.254.45.2"
+  place_before = routeros_ip_firewall_filter.forward_accept_established.id
+}
+
+resource "routeros_ip_firewall_filter" "forward_accept_icarus_envoy" {
+  provider     = routeros.rb5009
+  comment      = "Managed by Terraform - Icarus to envoy-external PROXY listeners"
+  action       = "accept"
+  chain        = "forward"
+  protocol     = "tcp"
+  src_address  = "10.254.45.2"
+  dst_address  = "10.1.1.201"
+  dst_port     = "8443,8080,8022"
+  place_before = routeros_ip_firewall_filter.forward_drop_icarus_default.id
+}
+
+resource "routeros_ip_firewall_filter" "forward_accept_icarus_homeassistant" {
+  provider     = routeros.rb5009
+  comment      = "Managed by Terraform - Icarus to Home Assistant Paola"
+  action       = "accept"
+  chain        = "forward"
+  protocol     = "tcp"
+  src_address  = "10.254.45.2"
+  dst_address  = "10.17.100.51"
+  dst_port     = "8123"
+  place_before = routeros_ip_firewall_filter.forward_drop_icarus_default.id
+}
+
+resource "routeros_ip_firewall_filter" "forward_accept_icarus_zimablade" {
+  provider     = routeros.rb5009
+  comment      = "Managed by Terraform - Icarus to ZimaBlade Traefik"
+  action       = "accept"
+  chain        = "forward"
+  protocol     = "tcp"
+  src_address  = "10.254.45.2"
+  dst_address  = "10.17.100.50"
+  dst_port     = "443"
+  place_before = routeros_ip_firewall_filter.forward_drop_icarus_default.id
+}
+
+resource "routeros_ip_firewall_filter" "forward_accept_icarus_zimablade_garage_admin" {
+  provider     = routeros.rb5009
+  comment      = "Managed by Terraform - Icarus Gatus to ZimaBlade Garage health"
+  action       = "accept"
+  chain        = "forward"
+  protocol     = "tcp"
+  src_address  = "10.254.45.2"
+  dst_address  = "10.17.100.50"
+  dst_port     = "3903"
+  place_before = routeros_ip_firewall_filter.forward_drop_icarus_default.id
+}
+
+resource "routeros_ip_firewall_filter" "forward_accept_backup_zimablade" {
+  provider     = routeros.rb5009
+  comment      = "Managed by Terraform - Cluster backup sources to ZimaBlade Garage S3"
+  action       = "accept"
+  chain        = "forward"
+  protocol     = "tcp"
+  src_address  = "10.17.1.36,10.17.1.37,10.17.1.38"
+  dst_address  = "10.17.100.50"
+  dst_port     = "3900"
+  place_before = routeros_ip_firewall_filter.forward_drop_wan_not_dstnatted.id
 }
 
 
