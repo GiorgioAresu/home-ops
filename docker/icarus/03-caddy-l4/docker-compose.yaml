@@ -14,7 +14,6 @@ services:
         hass.paola.aresu.eu
         homeassistant-paola.aresu.eu
     ports:
-      - 22:22
       - 80:80
       - 443:443
     volumes:
