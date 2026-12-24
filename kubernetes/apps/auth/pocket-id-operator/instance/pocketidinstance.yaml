@@ -13,7 +13,7 @@ spec:
         key: key
   # Pinned to the version operator 1.2.0 was tested against; Renovate tracks it.
   # renovate: datasource=docker depName=ghcr.io/pocket-id/pocket-id
-  image: ghcr.io/pocket-id/pocket-id:v3.3.0
+  image: ghcr.io/pocket-id/pocket-id:v3.4.0
   metrics:
     enabled: true
   persistence:
