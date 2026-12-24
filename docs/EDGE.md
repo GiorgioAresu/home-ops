@@ -35,13 +35,12 @@ client -> <icarus-public-ip>:443 (caddy-l4 SNI)
                       |-- edge-terminated names -> Caddy :8443 -> private origin HTTP
                       |-- ZimaBlade names -> 10.17.100.50:443 (PROXY v2)
                       `-- home cluster names -> 10.1.1.201:8443 (PROXY v2)
-client -> <icarus-public-ip>:22 -> 10.1.1.201:8022 (PROXY v2)
 client -> <icarus-public-ip>:80 -> 10.1.1.201:8080 or Caddy :8080 for local names
 ```
 
-Ports `22`, `80` and `443` belong to `caddy-l4`. Host sshd listens only on
+Ports `80` and `443` belong to `caddy-l4`. Port `22` is unused. Host sshd listens only on
 `22222` with key authentication and post-quantum-only key exchange. The host
-firewall allows inbound `22`, `22222`, `80` and `443` only.
+firewall allows inbound `22222`, `80` and `443` only.
 
 ## New 1Password items and exact field names
 
@@ -91,7 +90,6 @@ Every active public hostname must keep its name. The target is the Icarus IP
 | `homeassistant-paola.aresu.eu` | Edge-terminated; Caddy intercepts the HTTPRoute name | `10.17.100.51:8123` | HTTPRoute target: `CNAME ingress-ext.aresu.eu` (external-dns) | `home-automation/home-assistant` and `docker/icarus` | `forward_accept_icarus_homeassistant`: `.2 -> .51:8123` |
 | `dococd.paola.aresu.eu` | Pass-through TLS to ZimaBlade | `10.17.100.50:443` -> Traefik -> `10.17.100.50:8880` | `A <icarus-public-ip>` (DNSEndpoint) | `docker/zimablade/01-traefik` | `forward_accept_icarus_zimablade`: `.2 -> .50:443` |
 | `truenas.paola.aresu.eu` | Pass-through TLS to ZimaBlade | `10.17.100.50:443` -> Traefik -> `10.17.100.50:444` | `A <icarus-public-ip>` (DNSEndpoint) | `docker/zimablade/01-traefik` | `forward_accept_icarus_zimablade`: `.2 -> .50:443` |
-| `git.aresu.eu` | Cluster TLS | `envoy-external` -> Forgejo | `CNAME ingress-ext.aresu.eu` (external-dns HTTPRoute) | `dev/forgejo` | `forward_accept_icarus_envoy`: `.2 -> 10.1.1.201:8443` |
 | `flux-webhook.aresu.eu` | Cluster TLS | `envoy-external` -> `webhook-receiver` | `CNAME ingress-ext.aresu.eu` | `flux-system` | `forward_accept_icarus_envoy` |
 | `hass.aresu.eu` | Cluster TLS | `envoy-external` -> Backend `10.17.1.4:8123` | `CNAME ingress-ext.aresu.eu` | `home-automation/home-assistant` | `forward_accept_icarus_envoy` |
 | `homeassistant.aresu.eu` | Cluster TLS | `envoy-external` -> Backend `10.17.1.4:8123` | `CNAME ingress-ext.aresu.eu` | `home-automation/home-assistant` | `forward_accept_icarus_envoy` |
@@ -102,9 +100,9 @@ Every active public hostname must keep its name. The target is the Icarus IP
 | `kromgo.aresu.eu` | Cluster TLS | `envoy-external` -> Kromgo | `CNAME ingress-ext.aresu.eu` | `observability/kromgo` | `forward_accept_icarus_envoy` |
 
 The cluster rule is `forward_accept_icarus_envoy` (`10.254.45.2` to
-`10.1.1.201` on TCP `8443,8080,8022`) followed by the
+`10.1.1.201` on TCP `8443,8080`) followed by the
 `envoy-external-ingress` CiliumNetworkPolicy. It allows `10.254.45.2/32` to the
-PROXY listeners `8022`, `8080` and `8443`. The plain `80` and `443` listeners
+PROXY listeners `8080` and `8443`. The plain `80` and `443` listeners
 keep serving LAN clients and do not accept PROXY protocol.
 
 The backup path is separate from the public edge:
@@ -153,9 +151,10 @@ Router DNS records in `router-dns.tf`:
 Traefik labels for split-horizon names: `zimablade.aresu.eu`,
 `truenas.paola.aresu.eu`, `dococd.paola.aresu.eu`, `s3.aresu.eu`,
 `*.s3.aresu.eu`, `s3-web.aresu.eu`, `*.s3-web.aresu.eu`, `garage.aresu.eu`,
-`registry.aresu.eu`. The active Git name `git.aresu.eu` belongs to the cluster
-Forgejo route. The identity name `auth.aresu.eu` is internal only. Its HTTPRoute
-uses `envoy-internal` with a LAN CNAME to `ingress-int.aresu.eu`.
+`registry.aresu.eu`. The Git name `git.aresu.eu` and the identity name
+`auth.aresu.eu` are internal only. Their HTTPRoutes use `envoy-internal` with
+LAN CNAMEs to `ingress-int.aresu.eu`. The Forgejo SSH TCPRoute attaches to the
+`envoy-internal` `ssh` listener on port 22.
 
 ## Runbook
 
@@ -198,7 +197,6 @@ hass.paola.aresu.eu
 homeassistant-paola.aresu.eu
 dococd.paola.aresu.eu
 truenas.paola.aresu.eu
-git.aresu.eu
 flux-webhook.aresu.eu
 hass.aresu.eu
 homeassistant.aresu.eu
@@ -352,7 +350,7 @@ Verify on Icarus:
 ssh -p 22222 "icarus@$ICARUS_IP" \
   'systemctl status wg-quick@public-edge public-edge-route.service --no-pager; \
    wg show public-edge; ip route show dev public-edge; \
-   sudo ss -lntup | grep -E ":(22|80|443|22222)\b"'
+   sudo ss -lntup | grep -E ":(80|443|22222)\b"'
 ```
 
 The tunnel must be up with `10.254.45.2/32`, the routes must be only
@@ -382,7 +380,6 @@ Verify the cluster still terminates TLS for its own names through the new edge.
 Use `--resolve` to avoid changing local DNS during the test:
 
 ```sh
-curl -sSI --resolve git.aresu.eu:443:$ICARUS_IP https://git.aresu.eu/
 curl -sSI --resolve hass.aresu.eu:443:$ICARUS_IP https://hass.aresu.eu/
 curl -sSI --resolve homeassistant.aresu.eu:443:$ICARUS_IP https://homeassistant.aresu.eu/
 curl -sSI --resolve dococd.aresu.eu:443:$ICARUS_IP https://dococd.aresu.eu/
@@ -393,7 +390,7 @@ Verify that `envoy-external` receives PROXY protocol v2 from the tunnel:
 ```sh
 kubectl -n network get pods -l gateway.networking.k8s.io/gateway-name=envoy-external
 kubectl -n network get deploy -l gateway.networking.k8s.io/gateway-name=envoy-external
-kubectl -n network exec deploy/<envoy-deployment> -- ss -lntp | grep -E ':(8022|8080|8443)\b'
+kubectl -n network exec deploy/<envoy-deployment> -- ss -lntp | grep -E ':(8080|8443)\b'
 ```
 
 Replace `<envoy-deployment>` with the Deployment name from the second command.
@@ -679,7 +676,6 @@ for h in $(cat public-hostnames.txt); do
   dig +short A "$h" @8.8.8.8 | tr '\n' ' '
   echo
 done
-curl -sSI https://git.aresu.eu/
 curl -sSI https://hass.paola.aresu.eu/
 curl -sSI https://homeassistant-paola.aresu.eu/
 curl -sSI https://dococd.paola.aresu.eu/
@@ -687,13 +683,11 @@ curl -sSI https://truenas.paola.aresu.eu/
 curl -sSI https://icarus-doco-cd.aresu.eu/
 curl -sSI https://icarus-gatus.aresu.eu/
 curl -sSI https://status.aresu.eu/
-ssh -p 22 git@git.aresu.eu
 ```
 
 Check TLS certificates and SNI on the edge:
 
 ```sh
-openssl s_client -connect "$ICARUS_IP:443" -servername git.aresu.eu -brief
 openssl s_client -connect "$ICARUS_IP:443" -servername hass.paola.aresu.eu -brief
 openssl s_client -connect "$ICARUS_IP:443" -servername truenas.paola.aresu.eu -brief
 ```

@@ -13,7 +13,7 @@ spec:
   hostnames:
     - git.aresu.eu
   parentRefs:
-    - name: envoy-external
+    - name: envoy-internal
       namespace: network
   rules:
     - matches:

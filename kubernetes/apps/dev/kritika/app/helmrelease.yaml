@@ -65,7 +65,7 @@ spec:
       egress:
         allow:
           - "git.aresu.eu"
-          # auth.aresu.eu resolves to envoy-internal; git.aresu.eu resolves to envoy-external.
+          # git.aresu.eu and auth.aresu.eu resolve to envoy-internal.
           - 10.1.1.200
           - 10.1.1.201
         deny:
