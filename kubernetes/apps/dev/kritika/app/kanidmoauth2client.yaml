@@ -1,0 +1,32 @@
+---
+# Confidential client for Kritika; kaniop writes credentials to
+# kritika-kanidm-oauth2-credentials.
+# Issuer: https://idm.aresu.eu/oauth2/openid/kritika
+apiVersion: kaniop.rs/v1beta1
+kind: KanidmOAuth2Client
+metadata:
+  name: kritika
+spec:
+  kanidmRef:
+    name: sso
+    namespace: security
+  displayname: Kritika
+  origin: https://kritika.aresu.eu/
+  redirectUrl:
+    - https://kritika.aresu.eu/auth/callback/oidc
+  scopeMap:
+    - group: kritika_admins@idm.aresu.eu
+      scopes:
+        - openid
+        - profile
+        - email
+        - groups
+    - group: kritika_users@idm.aresu.eu
+      scopes:
+        - openid
+        - profile
+        - email
+        - groups
+  strictRedirectUrl: true
+  preferShortUsername: true
+  disableConsentPrompt: true

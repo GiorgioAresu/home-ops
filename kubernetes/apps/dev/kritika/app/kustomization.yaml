@@ -3,11 +3,14 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - ./ciliumnetworkpolicy-egress.yaml
   - ./cluster.yaml
   - ./databaserole.yaml
   - ./database.yaml
   - ./externalsecret.yaml
   - ./ocirepository.yaml
   - ./helmrelease.yaml
+  - ./kanidmgroups.yaml
+  - ./kanidmoauth2client.yaml
   - ./podmonitor.yaml
   - ./postgres-externalsecret.yaml
