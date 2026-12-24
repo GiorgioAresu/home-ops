@@ -57,8 +57,6 @@ reference in the same change and note it in the pull request.
 | Automation | `OVHcloud - Traefik ZimaBlade` | `application_key`, `application_secret`, `consumer_key` | `docker/zimablade` Traefik |
 | Automation | `CrowdSec - Icarus Firewall Bouncer` | `password` | `docker/icarus/.doco-cd.yaml` and `ansible/icarus/playbook.yaml` |
 | Automation | `Icarus - Wireguard` | `private_key`, `mikrotik_public_key` | `ansible/icarus/playbook.yaml` |
-| Automation | `Kopiur - ZimaBlade Offsite` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `kubernetes/apps/system/kopiur/repository/externalsecret.yaml` |
-| Services | `Garage - ZimaBlade` | `GARAGE_ADMIN_TOKEN`, `GARAGE_RPC_SECRET`, `GARAGE_DATA_PATH` | `docker/zimablade/04-garage` |
 | Services | `LetsEncrypt` | `username` | ACME email (existing item) |
 
 OVH API rules:
@@ -67,15 +65,10 @@ OVH API rules:
   DNS rights on `aresu.eu` (read and write records in the `aresu.eu` zone).
   Do not reuse the External DNS key in cert-manager or in either Traefik.
 - OVH endpoint is `ovh-eu` in every component.
-- `GARAGE_DATA_PATH` is the directory on a ZimaBlade TrueNAS pool, for example
-  `/mnt/<pool>/apps/garage`; create the pool dataset and the `data` and `meta`
-  subdirectories before the first deploy.
 - `mikrotik_public_key` is the public key of the existing `wg-home` interface.
   Read it from the router with `/interface/wireguard/print detail` or from
   Terraform state. `private_key` is the private key of Icarus, generated on the
   operator workstation with `wg genkey`.
-- `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` are the Garage S3 key created
-  in the bootstrap section. The key has access to bucket `kopiur-offsite` only.
 
 ## Public hostname inventory
 
@@ -108,12 +101,8 @@ The cluster rule is `forward_accept_icarus_envoy` (`10.254.45.2` to
 PROXY listeners `8022`, `8080` and `8443`. The plain `80` and `443` listeners
 keep serving LAN clients and do not accept PROXY protocol.
 
-The backup path is separate from the public edge:
-
-| Flow | Source | Destination | Rule |
-|---|---|---|---|
-| Kopiur replication | cluster nodes `10.17.1.36,10.17.1.37,10.17.1.38` | `10.17.100.50:3900` (Garage S3) | `forward_accept_backup_zimablade` |
-| Edge Gatus health check | `10.254.45.2` | `10.17.100.50:3903` (Garage admin health) | `forward_accept_icarus_zimablade_garage_admin` |
+The edge does not add a backup path. Backups use TrueNAS replication and stay
+quarantined from the public edge.
 
 Traefik labels and Terraform DNS records that are not public entry points stay
 unchanged. They are listed in the appendix.
@@ -362,8 +351,7 @@ The tunnel must be up with `10.254.45.2/32`, the routes must be only
 
 ```sh
 ssh -p 22222 "icarus@$ICARUS_IP" \
-  'ping -c 1 -W 2 10.17.1.1 || true; ping -c 1 -W 2 10.17.1.2 || true; \
-   curl -sS --max-time 5 http://10.17.100.50:3903/health'
+  'ping -c 1 -W 2 10.17.1.1 || true; ping -c 1 -W 2 10.17.1.2 || true'
 ```
 
 Do not continue while either `10.17.1.1` or `10.17.1.2` answers from Icarus.
@@ -455,216 +443,10 @@ curl -sSI --resolve homeassistant-paola.aresu.eu:443:$ICARUS_IP https://homeassi
 
 Check Home Assistant logs for forwarded client addresses.
 
-### 7. ZimaBlade TrueNAS and offsite backups
+### 7. Cutover and proof
 
-ZimaBlade is TrueNAS at the second site: `10.17.100.50` over WireGuard and
-`192.168.1.7` on its LAN. The backup path from the cluster to
-`10.17.100.50:3900` goes over the MikroTik `wg-home` tunnel; it does not go
-through Icarus.
-
-Prepare the TrueNAS dataset, create the Garage directories and start Garage
-through doco-cd:
-
-```sh
-# On ZimaBlade, after creating the dataset in TrueNAS
-sudo mkdir -p /mnt/<pool>/apps/garage/data /mnt/<pool>/apps/garage/meta
-sudo chown -R 1000:1000 /mnt/<pool>/apps/garage
-```
-
-Set `GARAGE_DATA_PATH=/mnt/<pool>/apps/garage` in the 1Password item
-`Services/Garage - ZimaBlade`. Set `GARAGE_RPC_SECRET` and
-`GARAGE_ADMIN_TOKEN` with fresh random values:
-
-```sh
-openssl rand -hex 32   # GARAGE_RPC_SECRET
-openssl rand -hex 32   # GARAGE_ADMIN_TOKEN
-```
-
-Deploy or reconcile the ZimaBlade doco-cd stack and check the Garage container
-on the WireGuard address:
-
-```sh
-ssh truenas_admin@10.17.100.50 'docker ps --filter name=garage'
-ssh truenas_admin@10.17.100.50 'curl -fsS http://10.17.100.50:3903/health'
-```
-
-Create the bucket and a scoped S3 key on ZimaBlade. Run inside the Garage
-container:
-
-```sh
-docker exec -it garage /garage status
-docker exec -it garage /garage layout assign -z dc1 -c 1G <node-id>
-docker exec -it garage /garage layout apply --version 1
-docker exec -it garage /garage bucket create kopiur-offsite
-docker exec -it garage /garage key create kopiur-offsite-key
-docker exec -it garage /garage bucket allow --read --write --owner kopiur-offsite kopiur-offsite-key
-docker exec -it garage /garage key info kopiur-offsite-key --show-secret
-```
-
-Put the key ID and secret into
-`Automation/Kopiur - ZimaBlade Offsite` as `AWS_ACCESS_KEY_ID` and
-`AWS_SECRET_ACCESS_KEY`. Do not print the secret into a tracked file.
-
-The Kopiur source repository is encrypted with `KOPIA_PASSWORD`. The
-`RepositoryReplication` copies encrypted blobs to Garage with `sync-to`; the
-destination uses the source repository format and password, and only the S3
-access keys are different. The schedule is nightly at 05:00 with one hour of
-jitter, `parallel: 4`, additive (`deleteExtra: false`), and an upload cap of
-`5242880` bytes per second (5 MiB/s).
-
-Firewall allowlist:
-
-- MikroTik: `10.254.45.2` to `10.17.100.50:3903` (edge Gatus health) and
-  `10.254.45.2` to `10.17.100.50:443` (edge TLS pass-through).
-- ZimaBlade Docker publishes Garage admin `3903` only on `10.17.100.50`; the
-  host firewall must deny other sources to `3903`.
-- MikroTik: `10.17.1.36,10.17.1.37,10.17.1.38` to `10.17.100.50:3900`.
-- ZimaBlade host firewall: allow `10.17.1.36,10.17.1.37,10.17.1.38` to TCP
-  `3900`; allow `10.254.45.2` to TCP `3903` and `443`; deny other sources to
-  `3900` and `3903`. Adapt the command to the firewall on the installed
-  TrueNAS image and save it persistently.
-
-Verify the backup path before relying on it:
-
-```sh
-kubectl -n system get clusterrepository nas
-kubectl -n system get repositoryreplication nas-offsite-zimablade
-kubectl -n system get externalsecret kopiur-offsite
-kubectl -n system logs deploy/kopiur --tail=100
-```
-
-Confirm traffic does not pass through Icarus. On Icarus, capture packets while
-forcing one replication run:
-
-```sh
-# Icarus: no traffic to 10.17.100.50:3900 should appear
-sudo tcpdump -ni public-edge 'host 10.17.100.50 and port 3900'
-```
-
-Run the replication immediately with the operator's usual Kopiur tooling or
-wait for the schedule; list objects from the cluster with the Garage key only
-if needed. Do not expose the Garage S3 port through Icarus.
-
-The check for backup age is in Prometheus:
-
-- `kopiur:policy_last_backup_age_seconds` records `time() - last successful
-  backup timestamp` for every policy.
-- `KopiurBackupStale` (chart rule, `backupStaleAfterSeconds: 10800`) reports no
-  successful backup in three hours.
-- `KopiurOffsiteReplicationFailed` reports a failed `RepositoryReplication` run
-  in the last 26 hours.
-- `KopiurOffsiteReplicationMissing` reports no successful replication in the
-  last 26 hours.
-- Edge Gatus checks `http://10.17.100.50:3903/health` and shows the ZimaBlade
-  Garage status.
-
-Run a restore drill into a temporary namespace and temporary PVC. Use a
-non-production claim and a new name. The restore uses the normal `Restore`
-object; read from a temporary `ClusterRepository` for the offsite mirror and
-keep the target namespace separate:
-
-```sh
-kubectl -n system get clusterrepository nas -o yaml
-kubectl get crd restores.kopiur.home-operations.com
-```
-
-Run the restore in a temporary namespace, not in `system`. Create the
-namespace and copy the two repository Secrets into it so the mover Job can read
-them. The mirror keeps the source repository password, so create a temporary
-`ClusterRepository` that points at the same bucket with `create.enabled: false`
-and references the `kopiur-nas-secret` password Secret in `system`. kopiur does
-not copy credentials into the mover namespace unless
-`features.credentialProjection.enabled` is enabled in the chart, and this
-repository leaves it off. Replace `<policy-name>`
-and `<policy-namespace>` with a policy from `kubectl get snapshotpolicies -A`:
-
-```sh
-kubectl create namespace kopiur-restore-check
-for name in kopiur-nas-secret kopiur-offsite-secret; do
-  kubectl -n system get secret "$name" -o yaml --show-managed-fields=false \
-    | sed -e '/^  creationTimestamp:/d' -e '/^  namespace:/d' \
-      -e '/^  resourceVersion:/d' -e '/^  uid:/d' \
-    | kubectl -n kopiur-restore-check apply -f -
-done
-kubectl get snapshotpolicies -A
-```
-
-```yaml
-apiVersion: kopiur.home-operations.com/v1alpha1
-kind: ClusterRepository
-metadata:
-  name: offsite-zimablade-restore
-spec:
-  allowedNamespaces:
-    all: true
-  create:
-    enabled: false
-  backend:
-    s3:
-      bucket: kopiur-offsite
-      prefix: aresu/
-      endpoint: 10.17.100.50:3900
-      region: garage
-      auth:
-        secretRef:
-          name: kopiur-offsite-secret
-          namespace: system
-      tls:
-        disableTls: true
-  encryption:
-    passwordSecretRef:
-      name: kopiur-nas-secret
-      namespace: system
-      key: KOPIA_PASSWORD
----
-apiVersion: kopiur.home-operations.com/v1alpha1
-kind: Restore
-metadata:
-  name: offsite-restore-check
-  namespace: kopiur-restore-check
-spec:
-  repository:
-    kind: ClusterRepository
-    name: offsite-zimablade-restore
-  source:
-    fromPolicy:
-      name: <policy-name>
-      namespace: <policy-namespace>
-      offset: 0
-  target:
-    pvc:
-      name: offsite-restore-check
-      storageClassName: miroir-local
-      capacity: 5Gi
-      accessModes: [ReadWriteOnce]
-  policy:
-    onMissingSnapshot: Fail
-    waitTimeout: 5m
-```
-
-Apply the manifest, wait for the mover, mount the restored claim in a test pod,
-compare a few files with the live claim, then delete the temporary namespace and
-`ClusterRepository`. Record the restore time and the checked files in the
-runbook ticket. A backup is not accepted until this drill succeeds.
-
-```sh
-kubectl -n kopiur-restore-check get restore offsite-restore-check -w
-kubectl -n kopiur-restore-check get pvc offsite-restore-check
-kubectl -n kopiur-restore-check run restore-check --rm -it --restart=Never \
-  --image=busybox:1.37 --overrides='{"spec":{"containers":[{"name":"restore-check","image":"busybox:1.37","command":["sh"],"stdin":true,"tty":true,"volumeMounts":[{"name":"data","mountPath":"/data"}]}],"volumes":[{"name":"data","persistentVolumeClaim":{"claimName":"offsite-restore-check"}}]}}'
-kubectl delete namespace kopiur-restore-check
-kubectl delete clusterrepository offsite-zimablade-restore
-```
-
-The offsite replication copies encrypted blobs; it does not change the
-repository password. Do not set `deleteExtra: true`: the additive mirror keeps
-source-retained snapshots offsite, and the source snapshot policies keep
-`keepDaily: 7` and `keepHourly: 24`.
-
-### 8. Cutover and proof
-
-Only after Icarus, the home cluster, both second-site origins and the backup
-check pass local tests:
+Only after Icarus, the home cluster and both second-site origins pass local
+tests:
 
 1. Re-run the public inventory against the OVH authoritative server.
 2. Change the registrar NS records to the OVH names. Get explicit approval
@@ -702,7 +484,7 @@ openssl s_client -connect "$ICARUS_IP:443" -servername truenas.paola.aresu.eu -b
 Record the result in the cutover ticket. Do not claim the cutover is verified
 until the commands run from a network outside the home LAN.
 
-### 9. Rollback
+### 8. Rollback
 
 The rollback is a registrar NS change, not a code change. Keep the old NS set
 from `ns-before.txt` and the old provider zone intact for at least seven days.
@@ -763,7 +545,5 @@ router, Pi or ZimaBlade, and it did not run these steps:
   the rollback window.
 - Configure the Home Assistant OS host firewall and HTTP trusted proxy, and
   prove the Pi from an external network.
-- Start Garage on ZimaBlade, create the bucket and S3 key, configure the host
-  firewall, run the first replication and run the restore drill.
 - Remove old live towonel records, Cloudflare credentials and the old tunnel
   stack after the rollback window.
