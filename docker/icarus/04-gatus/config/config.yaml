@@ -10,13 +10,6 @@ endpoints:
     conditions:
       - "[STATUS] == 200"
 
-  - name: ZimaBlade Garage
-    group: edge
-    url: http://10.17.100.50:3903/health
-    interval: 1m
-    conditions:
-      - "[STATUS] == 200"
-
 storage:
   type: sqlite
   caching: true
