@@ -1,0 +1,11 @@
+---
+# Hermes users receive full agent and terminal access; keep membership restricted.
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDUserGroup
+metadata:
+  name: hermes-admins
+spec:
+  users:
+    userRefs:
+      - name: giorgio
+        namespace: auth

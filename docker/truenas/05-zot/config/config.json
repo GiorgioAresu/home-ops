@@ -137,18 +137,17 @@
         ],
         "providers": {
           "oidc": {
-            "name": "Kanidm",
-            "issuer": "https://idm.aresu.eu/oauth2/openid/zot",
+            "name": "Pocket ID",
+            "issuer": "https://idm.aresu.eu",
             "credentialsFile": "/etc/zot/openid-credentials.json",
             "scopes": [
               "openid",
               "profile",
-              "email",
               "groups"
             ],
             "claimMapping": {
               "username": "preferred_username",
-              "groups": "zot_groups"
+              "groups": "groups"
             }
           }
         }

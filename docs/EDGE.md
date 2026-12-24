@@ -100,7 +100,6 @@ Every active public hostname must keep its name. The target is the Icarus IP
 | `gatus.aresu.eu` | Cluster TLS | `envoy-external` -> Gatus `8080` | `CNAME ingress-ext.aresu.eu` | `observability/gatus` | `forward_accept_icarus_envoy` |
 | `status.aresu.eu` | Cluster TLS | `envoy-external` -> Gatus `8080` | `CNAME ingress-ext.aresu.eu` | `observability/gatus` | `forward_accept_icarus_envoy` |
 | `kromgo.aresu.eu` | Cluster TLS | `envoy-external` -> Kromgo | `CNAME ingress-ext.aresu.eu` | `observability/kromgo` | `forward_accept_icarus_envoy` |
-| `idm.aresu.eu` | Cluster TLS | `envoy-external` -> Kanidm | `CNAME ingress-ext.aresu.eu` | `security/kanidm-operator` | `forward_accept_icarus_envoy` |
 
 The cluster rule is `forward_accept_icarus_envoy` (`10.254.45.2` to
 `10.1.1.201` on TCP `8443,8080,8022`) followed by the
@@ -155,7 +154,8 @@ Traefik labels for split-horizon names: `zimablade.aresu.eu`,
 `truenas.paola.aresu.eu`, `dococd.paola.aresu.eu`, `s3.aresu.eu`,
 `*.s3.aresu.eu`, `s3-web.aresu.eu`, `*.s3-web.aresu.eu`, `garage.aresu.eu`,
 `registry.aresu.eu`. The active Git name `git.aresu.eu` belongs to the cluster
-Forgejo route.
+Forgejo route. The identity name `idm.aresu.eu` is internal only. Its HTTPRoute
+uses `envoy-internal` with a LAN CNAME to `ingress-int.aresu.eu`.
 
 ## Runbook
 
@@ -207,7 +207,6 @@ jellyfin.aresu.eu
 gatus.aresu.eu
 status.aresu.eu
 kromgo.aresu.eu
-idm.aresu.eu
 EOF
 while read -r h; do
   printf '%-32s 1.1.1.1=%s 8.8.8.8=%s\n' "$h" \

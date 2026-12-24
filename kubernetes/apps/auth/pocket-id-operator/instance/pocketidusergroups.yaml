@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDUserGroup
+metadata:
+  name: registry-ui-users
+spec:
+  users:
+    userRefs:
+      - name: giorgio
+        namespace: auth
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDUserGroup
+metadata:
+  name: garage-users
+spec:
+  users:
+    userRefs:
+      - name: giorgio
+        namespace: auth

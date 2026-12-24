@@ -10,9 +10,9 @@ spec:
       app.kubernetes.io/name: kanidm
       kanidm.kaniop.rs/cluster: sso
   ingress:
-    # Kanidm serves idm.aresu.eu through the envoy-external gateway for all
-    # OAuth2 clients, and the kaniop operator reconciles the instance through
-    # the sso-mgmt service. Both arrive on the pod's 8443 port.
+    # The kaniop operator reconciles the instance through the sso-mgmt
+    # service on the pod's 8443 port. The instance has no gateway route while
+    # Pocket-ID serves idm.aresu.eu; keep the gateway entry for rollback.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network

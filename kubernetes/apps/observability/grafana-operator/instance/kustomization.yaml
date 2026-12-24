@@ -5,6 +5,6 @@ kind: Kustomization
 resources:
   - ./grafana.yaml
   - ./grafanaserviceaccount.yaml
-  - ./kanidmgroups.yaml
-  - ./kanidmoauth2client.yaml
+  - ./pocketidusergroup.yaml
+  - ./pocketidoidcclient.yaml
   - ./ciliumnetworkpolicy-grafana.yaml

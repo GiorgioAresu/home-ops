@@ -10,7 +10,7 @@ resources:
   - ./externalsecret.yaml
   - ./ocirepository.yaml
   - ./helmrelease.yaml
-  - ./kanidmgroups.yaml
-  - ./kanidmoauth2client.yaml
+  - ./pocketidusergroups.yaml
+  - ./pocketidoidcclient.yaml
   - ./podmonitor.yaml
   - ./postgres-externalsecret.yaml

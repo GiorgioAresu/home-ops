@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pocket-id-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: pocket-id
+      app.kubernetes.io/name: pocket-id
+  ingress:
+    # Gateway traffic for idm.aresu.eu and the operator's in-cluster API.
+    - fromEndpoints:
+        - matchLabels:
+            gateway.networking.k8s.io/gateway-name: envoy-internal
+            k8s:io.kubernetes.pod.namespace: network
+        - matchLabels:
+            app.kubernetes.io/name: pocket-id-operator
+            k8s:io.kubernetes.pod.namespace: auth
+      toPorts:
+        - ports:
+            - port: "1411"
+              protocol: TCP
+    # Prometheus scrapes the Pocket-ID metrics port.
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: kube-prometheus-stack
+            k8s:io.kubernetes.pod.namespace: observability
+      toPorts:
+        - ports:
+            - port: "9464"
+              protocol: TCP

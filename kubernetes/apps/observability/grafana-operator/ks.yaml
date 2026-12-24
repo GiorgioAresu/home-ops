@@ -23,6 +23,8 @@ metadata:
 spec:
   dependsOn:
     - name: grafana-operator
+    - name: pocket-id-instance
+      namespace: auth
   interval: 1h
   path: "./kubernetes/apps/observability/grafana-operator/instance"
   prune: true

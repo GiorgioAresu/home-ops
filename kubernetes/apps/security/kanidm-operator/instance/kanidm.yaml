@@ -47,13 +47,6 @@ spec:
         capabilities:
           drop:
             - ALL
-  gateway:
-    parentRefs:
-      - name: envoy-external
-        namespace: network
-    hostnames:
-      - idm.aresu.eu
-    backendTlsPolicy:
-      validation:
-        hostname: idm.aresu.eu
-        wellKnownCaCertificates: System
+  # Pocket-ID now owns the idm.aresu.eu route. Keep this instance running
+  # without a gateway route until the migration is verified, then remove
+  # kubernetes/apps/security/kanidm-operator in a follow-up PR.

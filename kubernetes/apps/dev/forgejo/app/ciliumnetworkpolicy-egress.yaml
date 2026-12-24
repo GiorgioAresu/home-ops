@@ -21,11 +21,11 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
-    # Kanidm for the OIDC login flow.
+    # Pocket-ID for the OIDC login flow.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
-            gateway.networking.k8s.io/gateway-name: envoy-external
+            gateway.networking.k8s.io/gateway-name: envoy-internal
       toPorts:
         - ports:
             - port: "10443"

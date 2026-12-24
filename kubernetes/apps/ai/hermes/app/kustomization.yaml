@@ -3,8 +3,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ./kanidmoauth2client.yaml
-  - ./kanidmgroup.yaml
+  - ./pocketidoidcclient.yaml
+  - ./pocketidusergroup.yaml
   - ./externalsecret.yaml
   - ./ocirepository.yaml
   - ./helmrelease.yaml

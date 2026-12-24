@@ -46,6 +46,16 @@ spec:
                     protocol: TCP
                 serverNames:
                   - git.aresu.eu
+          - # Pocket-ID over HTTPS hairpins to envoy-internal
+            toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+            toPorts:
+              - ports:
+                  - port: "10443"
+                    protocol: TCP
+                serverNames:
                   - idm.aresu.eu
         ingress:
           - fromEndpoints:
@@ -114,12 +124,12 @@ spec:
                 valueFrom:
                   secretKeyRef:
                     key: CLIENT_ID
-                    name: hermes-kanidm-oauth2-credentials
+                    name: hermes-oidc-credentials
               HERMES_DASHBOARD_OIDC_CLIENT_SECRET:
                 valueFrom:
                   secretKeyRef:
                     key: CLIENT_SECRET
-                    name: hermes-kanidm-oauth2-credentials
+                    name: hermes-oidc-credentials
 
               HERMES_DISABLE_LAZY_INSTALLS: "true"
               HERMES_HOME: /opt/data

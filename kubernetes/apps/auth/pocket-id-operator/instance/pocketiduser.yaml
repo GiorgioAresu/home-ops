@@ -1,0 +1,20 @@
+---
+# The single human identity. This exposes the same profile fields as the former
+# KanidmPersonAccount (username, display name and email); passkeys stay in Pocket-ID.
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDUser
+metadata:
+  name: giorgio
+spec:
+  username:
+    value: giorgio
+  firstName:
+    value: Giorgio
+  lastName:
+    value: Aresu
+  displayName:
+    value: Giorgio Aresu
+  email:
+    value: giorgio@aresu.eu
+  admin: true
+  loginCodeOnCreate: true

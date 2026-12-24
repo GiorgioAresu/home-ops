@@ -9,6 +9,6 @@ resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./externalsecret.yaml
-  - ./kanidmgroup.yaml
-  - ./kanidmoauth2client.yaml
+  - ./pocketidusergroups.yaml
+  - ./pocketidoidcclient.yaml
   - ./httproute.yaml

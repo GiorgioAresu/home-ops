@@ -10,8 +10,8 @@ spec:
     - ../../../../components/kopiur/backup
     - ../../../../components/valkey
   dependsOn:
-    - name: kanidm-instance
-      namespace: security
+    - name: pocket-id-instance
+      namespace: auth
   healthCheckExprs:
     - apiVersion: postgresql.cnpg.io/v1
       kind: Cluster

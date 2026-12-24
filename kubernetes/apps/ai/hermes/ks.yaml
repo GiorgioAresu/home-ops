@@ -10,8 +10,8 @@ spec:
   dependsOn:
     - name: agentgateway-config
       namespace: ai
-    - name: kanidm-instance
-      namespace: security
+    - name: pocket-id-instance
+      namespace: auth
   interval: 1h
   path: "./kubernetes/apps/ai/hermes/app"
   postBuild:

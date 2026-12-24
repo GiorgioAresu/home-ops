@@ -1,0 +1,10 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDUserGroup
+metadata:
+  name: grafana-admins
+spec:
+  users:
+    userRefs:
+      - name: giorgio
+        namespace: auth
