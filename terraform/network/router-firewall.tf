@@ -289,7 +289,7 @@ resource "routeros_ip_firewall_filter" "forward_accept_icarus_envoy" {
   protocol     = "tcp"
   src_address  = "10.254.45.2"
   dst_address  = "10.1.1.201"
-  dst_port     = "8443,8080,8022"
+  dst_port     = "8443,8080"
   place_before = routeros_ip_firewall_filter.forward_drop_icarus_default.id
 }
 
