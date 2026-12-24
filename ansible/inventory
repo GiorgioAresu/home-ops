@@ -1,4 +1,4 @@
 zimablade ansible_host=10.17.100.50
 odroidhc4 ansible_host=odroidhc4.aresu.eu
 truenas   ansible_host=truenas
-icarus    ansible_host=54.36.18.175
+icarus    ansible_host=<icarus-public-ip>

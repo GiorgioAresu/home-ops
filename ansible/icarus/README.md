@@ -58,7 +58,7 @@ The reinstall loses the Gatus uptime history. Caddy requests new certificates, a
    ansible-playbook -i <ip>, ansible/icarus/playbook.yaml -e ansible_user=root -e ansible_port=22 --tags users,packages,firewall,ssh
    ```
 
-6. Run the full playbook. It connects as `icarus` on port 22222. Set the MikroTik WireGuard endpoint first and confirm the WAN connection and interface with `nmcli`; override `icarus_wan_connection` and `icarus_wan_interface` if this VPS uses different names.
+6. Run the full playbook. It connects as `icarus` on port 22222. Set `ansible_host` in `ansible/inventory` to the public IPv4 address assigned to the VPS. Set the MikroTik WireGuard endpoint first and confirm the WAN connection and interface with `nmcli`; override `icarus_wan_connection` and `icarus_wan_interface` if this VPS uses different names.
 
    ```sh
    export ICARUS_WIREGUARD_ENDPOINT=<mikrotik-public-host>:13231
