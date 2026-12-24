@@ -239,6 +239,8 @@ spec:
                 subPath: transformers
               - path: /cache
                 subPath: cache
+              - path: /tmp
+                subPath: tmp
       initdb:
         type: configMap
         identifier: initdb
