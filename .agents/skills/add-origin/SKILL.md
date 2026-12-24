@@ -8,8 +8,8 @@ description: Use when adding or exposing a public hostname through the self-mana
 Follow the pattern in `docs/EDGE.md`. No new tunnel and no new route are needed:
 use the existing Icarus WireGuard peer, the MikroTik `wg-home` hub, and the
 narrow firewall allowlist. An origin is public only after its hostname resolves
-to `54.36.18.175`, its TLS mode works, and the proof commands pass from an
-external network.
+to the public IPv4 address assigned to Icarus, its TLS mode works, and the proof
+commands pass from an external network.
 
 ## Choose the mode
 
@@ -41,20 +41,21 @@ external network.
 3. Add DNS:
    - Cluster HTTPRoutes get a `CNAME ingress-ext.aresu.eu` from
      `externaldns-ovh`.
-   - Edge-terminated and pass-through names get an `A 54.36.18.175` row in
+   - Edge-terminated and pass-through names get an `A <icarus-public-ip>` row in
      `kubernetes/apps/network/external-dns/ovh/public-edge-dnsendpoint.yaml`.
    - Do not change split-horizon records in `terraform/network/router-dns.tf` or
      `externaldns-mikrotik`.
 4. Add the least-privilege firewall rule:
    - In `terraform/network/router-firewall.tf`, add a `forward_accept_*` rule
      only for the new `10.254.45.2` to the private origin address and port,
-     placed before `forward_drop_icarus_default`. Reuse an existing rule when
-     the destination and port match.
+     with `place_before = routeros_ip_firewall_filter.forward_drop_icarus_default.id`.
+     Reuse an existing rule when the destination and port match.
    - On the origin host, allow `10.254.45.2` to that port only. For Home
      Assistant OS, set `http.use_x_forwarded_for: true` and add `10.254.45.2` to
      `http.trusted_proxies`. A container origin sees the tunnel address
      `10.254.45.2` as the source unless it has its own host proxy.
-   - Never allow `10.254.45.2` to `10.17.1.0/24`.
+   - Add no `10.254.45.2` accept rule beyond the per-origin destinations and
+     ports above. The tunnel does not route `10.17.1.0/24`.
 5. Add a row to the origins table in `docs/EDGE.md` with hostname, mode, origin
    address and port, DNS record, owner, and firewall rule.
 6. Validate locally with the repository tools: `yamllint`, the changed
