@@ -8,7 +8,7 @@ spec:
   components:
     - ../../../../components/kopiur/backup
   dependsOn:
-    - name: agentgateway
+    - name: agentgateway-config
       namespace: ai
     - name: kanidm-instance
       namespace: security

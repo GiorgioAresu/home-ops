@@ -1,0 +1,26 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: minimax-m3-anthropic
+spec:
+  match:
+    model: minimax/m3-anthropic
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  provider: Custom
+  baseURL: https://api.minimax.io
+  custom:
+    formats:
+      - type: Messages
+        path: /anthropic/v1/messages
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-minimax
+    transformations:
+      - expression: '"MiniMax-M3"'
+        field: model

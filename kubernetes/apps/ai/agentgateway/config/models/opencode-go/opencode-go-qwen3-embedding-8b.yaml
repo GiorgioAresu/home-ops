@@ -1,0 +1,25 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: opencode-go-qwen3-embedding-8b
+spec:
+  match:
+    model: opencode-go/qwen3-embedding-8b
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  provider: Custom
+  baseURL: https://opencode.ai/inference/go/openai/v1
+  custom:
+    formats:
+      - type: Embeddings
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-opencode-go
+    transformations:
+      - expression: '"qwen3-embedding-8b"'
+        field: model

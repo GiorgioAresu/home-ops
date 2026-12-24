@@ -1,0 +1,25 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: minimax-m3-1-flash-preview
+spec:
+  match:
+    model: minimax/m3.1-flash-preview
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  provider: Custom
+  baseURL: https://api.minimax.io/v1
+  custom:
+    formats:
+      - type: Completions
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-minimax
+    transformations:
+      - expression: '"MiniMax-M3.1-Flash-Preview"'
+        field: model

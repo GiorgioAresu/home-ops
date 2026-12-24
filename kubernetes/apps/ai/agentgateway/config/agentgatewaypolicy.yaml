@@ -1,0 +1,126 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: agentgateway-llm
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      secretSelector:
+        matchLabels:
+          agentgateway.dev/api-key: llm
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - >-
+            !has(apiKey.client) || apiKey.client != "hermes" ||
+            (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/"))) ||
+            (request.method == "POST" &&
+            llm.requestModel in [
+              "opencode-go/dsv4.1f",
+              "minimax/m3",
+              "minimax/m3.1-flash-preview",
+              "minimax/MiniMax-M2-7-anthropic",
+              "opencode-go/gpt-6-luna"
+            ])
+          - >-
+            !has(apiKey.client) || apiKey.client != "opencode" ||
+            (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/"))) ||
+            (request.method == "POST" &&
+            llm.requestModel in [
+              "minimax/MiniMax-M2-7-anthropic",
+              "minimax/m3",
+              "minimax/m3-anthropic",
+              "minimax/m3.1-flash-preview",
+              "minimax/m3.1-flash-preview-anthropic",
+              "opencode-go/dsv4.1f",
+              "opencode-go/gpt-6-luna"
+            ])
+          - >-
+            !has(apiKey.client) || apiKey.client != "kguardian" ||
+            (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/"))) ||
+            (request.method == "POST" &&
+            llm.requestModel == "minimax/MiniMax-M2-7-anthropic")
+          - >-
+            !has(apiKey.client) || apiKey.client != "kritika" ||
+            (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/"))) ||
+            (request.method == "POST" &&
+            llm.requestModel in [
+              "opencode-go/dsv4.1f",
+              "opencode-go/gpt-6-luna",
+              "opencode-go/qwen3-embedding-8b"
+            ])
+    rateLimit:
+      local:
+        # Token budget per client, to cap runaway agent loops.
+        # A Hermes call sends about 85k tokens, so this allows about 20 calls per minute.
+        - key: apiKey.client
+          tokens: 2000000
+          unit: Minutes
+    transformation:
+      request:
+        set:
+          - name: x-opencode-session
+            value: '"x-opencode-session" in request.headers ? request.headers["x-opencode-session"] : "kritika-review"'
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: agentgateway-telemetry
+spec:
+  frontend:
+    accessLog:
+      attributes:
+        add:
+          - expression: apiKey.client
+            name: llm.client
+          - expression: llm.originalModel
+            name: llm.originalModel
+    metrics:
+      attributes:
+        add:
+          - expression: apiKey.client
+            name: llm_client
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: agentgateway-mcp
+spec:
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      matchLabels:
+        agentgateway.dev/route: mcp
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      secretSelector:
+        matchLabels:
+          agentgateway.dev/api-key: llm
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - >-
+            apiKey.client == "opencode" ||
+            (apiKey.client == "hermes" && request.path.startsWith("/mcp/home-assistant"))
+    rateLimit:
+      conditional:
+        # Tool calls per client per tool, to stop repeated tool-call loops.
+        - condition: mcp.methodName == "tools/call"
+          policy:
+            local:
+              - key: apiKey.client + "/" + mcp.tool.name
+                requests: 30
+                unit: Minutes

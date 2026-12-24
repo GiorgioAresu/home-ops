@@ -18,8 +18,13 @@ metadata:
   name: agentgateway
 spec:
   allowCrossNamespaceImport: true
+  configMapRef:
+    name: agentgateway-controller-dashboard
+    key: agentgateway.json
+  datasources:
+    - datasourceName: prometheus
+      inputName: DS_PROMETHEUS
   folderRef: agentgateway
   instanceSelector:
     matchLabels:
       dashboards: grafana
-  url: https://raw.githubusercontent.com/agentgateway/agentgateway/v1.7.0/controller/install/helm/agentgateway-standalone/files/agentgateway-dashboard.json

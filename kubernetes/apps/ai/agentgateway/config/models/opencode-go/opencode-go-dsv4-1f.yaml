@@ -1,0 +1,28 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: opencode-go-dsv4-1f
+spec:
+  match:
+    model: opencode-go/dsv4.1f
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  provider: Custom
+  baseURL: https://opencode.ai/inference/go/openai/v1
+  custom:
+    formats:
+      - type: Completions
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-opencode-go
+    transformations:
+      - expression: '"deepseek-v4.1-flash"'
+        field: model
+    finalTransformations:
+      - expression: 'fail("remove")'
+        field: temperature
