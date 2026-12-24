@@ -17,4 +17,3 @@ spec:
   email:
     value: giorgio@aresu.eu
   admin: true
-  loginCodeOnCreate: true
