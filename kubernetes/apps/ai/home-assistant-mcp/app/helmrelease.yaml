@@ -44,7 +44,7 @@ spec:
                     name: home-assistant-mcp-secret
                     key: HOMEASSISTANT_TOKEN
               HOMEASSISTANT_URL:
-                value: https://hass.aresu.eu
+                value: http://10.17.1.4:8123
               MCP_PORT:
                 value: '8086'
               MCP_SECRET_PATH:

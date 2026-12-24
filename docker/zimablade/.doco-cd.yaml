@@ -11,4 +11,3 @@ external_secrets:
   TRAEFIK_DESEC_TOKEN: op://Docker/deSEC - Traefik ZimaBlade/password
   TRAEFIK_API_BASICAUTH_DASHBOARD: op://Docker/Traefik/htpasswd
   TRAEFIK_CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik/password
-  TOWONEL_INVITE_TOKEN: op://Infrastructure - Automation/towonel-tunnel/tokens/paola
