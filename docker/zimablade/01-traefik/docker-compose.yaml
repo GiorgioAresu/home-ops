@@ -15,6 +15,9 @@ configs:
         websecure:
           address: ":443"
           asDefault: true
+          proxyProtocol:
+            trustedIPs:
+              - "10.254.45.2/32"
           http:
             tls:
               certResolver: cloudflare
@@ -66,13 +69,31 @@ configs:
             service: truenas
             tls:
               certResolver: cloudflare
+          truenas-paola:
+            rule: "Host(`truenas.paola.aresu.eu`)"
+            service: truenas-paola
+            tls:
+              certResolver: cloudflare
+          dococd-paola:
+            rule: "Host(`dococd.paola.aresu.eu`)"
+            service: dococd-paola
+            tls:
+              certResolver: cloudflare
         services:
           truenas:
             loadBalancer:
               servers:
-                - url: http://10.17.1.50:81
                 - url: http://10.17.100.50:81
-                - url: http://192.168.1.7:81
+              passHostHeader: true
+          truenas-paola:
+            loadBalancer:
+              servers:
+                - url: http://10.17.100.50:444
+              passHostHeader: true
+          dococd-paola:
+            loadBalancer:
+              servers:
+                - url: http://10.17.100.50:8880
               passHostHeader: true
       tls:
         options:
