@@ -317,31 +317,6 @@ resource "routeros_ip_firewall_filter" "forward_accept_icarus_zimablade" {
   place_before = routeros_ip_firewall_filter.forward_drop_icarus_default.id
 }
 
-resource "routeros_ip_firewall_filter" "forward_accept_icarus_zimablade_garage_admin" {
-  provider     = routeros.rb5009
-  comment      = "Managed by Terraform - Icarus Gatus to ZimaBlade Garage health"
-  action       = "accept"
-  chain        = "forward"
-  protocol     = "tcp"
-  src_address  = "10.254.45.2"
-  dst_address  = "10.17.100.50"
-  dst_port     = "3903"
-  place_before = routeros_ip_firewall_filter.forward_drop_icarus_default.id
-}
-
-resource "routeros_ip_firewall_filter" "forward_accept_backup_zimablade" {
-  provider     = routeros.rb5009
-  comment      = "Managed by Terraform - Cluster backup sources to ZimaBlade Garage S3"
-  action       = "accept"
-  chain        = "forward"
-  protocol     = "tcp"
-  src_address  = "10.17.1.36,10.17.1.37,10.17.1.38"
-  dst_address  = "10.17.100.50"
-  dst_port     = "3900"
-  place_before = routeros_ip_firewall_filter.forward_drop_wan_not_dstnatted.id
-}
-
-
 # ================================================================================================
 # NAT-PMP
 # https://registry.terraform.io/providers/terraform-routeros/routeros/latest/docs/resources/ip_nat_pmp
