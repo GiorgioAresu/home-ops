@@ -21,8 +21,8 @@ spec:
       allow_assign_grafana_admin: "true"
       allow_sign_up: "true"
       auto_login: "true"
-      api_url: https://idm.aresu.eu/api/oidc/userinfo
-      auth_url: https://idm.aresu.eu/authorize
+      api_url: https://auth.aresu.eu/api/oidc/userinfo
+      auth_url: https://auth.aresu.eu/authorize
       client_id: $__env{GF_AUTH_GENERIC_OAUTH_CLIENT_ID}
       client_secret: $__env{GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET}
       # Pocket-ID serves no email claim; the attribute keeps Grafana off its /emails probe.
@@ -32,7 +32,7 @@ spec:
       role_attribute_path: "contains(groups[*], 'grafana-admins') && 'GrafanaAdmin' || 'None'"
       role_attribute_strict: "true"
       scopes: openid profile groups
-      token_url: https://idm.aresu.eu/api/oidc/token
+      token_url: https://auth.aresu.eu/api/oidc/token
       use_pkce: "true"
     log:
       mode: console

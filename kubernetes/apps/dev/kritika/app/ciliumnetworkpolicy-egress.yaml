@@ -21,4 +21,4 @@ spec:
             - port: "10443"
               protocol: TCP
           serverNames:
-            - idm.aresu.eu
+            - auth.aresu.eu

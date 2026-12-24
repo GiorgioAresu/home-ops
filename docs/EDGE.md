@@ -154,7 +154,7 @@ Traefik labels for split-horizon names: `zimablade.aresu.eu`,
 `truenas.paola.aresu.eu`, `dococd.paola.aresu.eu`, `s3.aresu.eu`,
 `*.s3.aresu.eu`, `s3-web.aresu.eu`, `*.s3-web.aresu.eu`, `garage.aresu.eu`,
 `registry.aresu.eu`. The active Git name `git.aresu.eu` belongs to the cluster
-Forgejo route. The identity name `idm.aresu.eu` is internal only. Its HTTPRoute
+Forgejo route. The identity name `auth.aresu.eu` is internal only. Its HTTPRoute
 uses `envoy-internal` with a LAN CNAME to `ingress-int.aresu.eu`.
 
 ## Runbook

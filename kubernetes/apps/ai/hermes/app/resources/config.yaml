@@ -5,7 +5,7 @@ dashboard:
   oauth:
     provider: self-hosted
     self_hosted:
-      issuer: https://idm.aresu.eu
+      issuer: https://auth.aresu.eu
       scopes: openid profile groups
 
 gateway:

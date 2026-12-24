@@ -5,14 +5,13 @@ kind: PocketIDInstance
 metadata:
   name: pocket-id
 spec:
-  appUrl: https://idm.aresu.eu
+  appUrl: https://auth.aresu.eu
   encryptionKey:
     valueFrom:
       secretKeyRef:
         name: pocket-id-encryption
         key: key
   # Pinned to the version operator 1.2.0 was tested against; Renovate tracks it.
-  # renovate: datasource=docker depName=ghcr.io/pocket-id/pocket-id
   image: ghcr.io/pocket-id/pocket-id:v3.4.0
   metrics:
     enabled: true
@@ -32,4 +31,5 @@ spec:
   userManagement:
     allowOwnAccountEdit: true
     allowUserSignups: disabled
+    # No emails: personal data stays out of git and no SMTP is configured.
     requireUserEmail: false

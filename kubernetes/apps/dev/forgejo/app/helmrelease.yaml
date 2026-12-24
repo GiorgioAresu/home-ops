@@ -82,7 +82,7 @@ spec:
       oauth:
         - name: pocketid
           adminGroup: forgejo-admins
-          autoDiscoverUrl: https://idm.aresu.eu/.well-known/openid-configuration
+          autoDiscoverUrl: https://auth.aresu.eu/.well-known/openid-configuration
           existingSecret: forgejo-oidc-credentials
           groupClaimName: groups
           provider: openidConnect

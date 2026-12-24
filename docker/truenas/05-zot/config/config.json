@@ -138,7 +138,7 @@
         "providers": {
           "oidc": {
             "name": "Pocket ID",
-            "issuer": "https://idm.aresu.eu",
+            "issuer": "https://auth.aresu.eu",
             "credentialsFile": "/etc/zot/openid-credentials.json",
             "scopes": [
               "openid",
