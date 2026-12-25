@@ -9,6 +9,5 @@ resources:
   - ./pocketiduser.yaml
   - ./pocketidusergroups.yaml
   - ./pocketidoidcclient-zot.yaml
-  - ./pocketidoidcclient-garage-ui.yaml
   - ./podmonitor.yaml
   - ./pushsecret-zot.yaml
