@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The public-edge endpoint stays disabled until cutover. The live Cloudflare
+# zone still uses towonel-agent for ingress-ext. Enable this entry after
+# replacing <icarus-public-ip> and removing towonel-agent.
+resources:
+  - ./ocirepository.yaml
+  - ./helmrelease.yaml
+  - ./externalsecret.yaml

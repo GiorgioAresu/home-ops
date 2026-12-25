@@ -1,3 +1,4 @@
+# yamllint disable rule:new-line-at-end-of-file
 ---
 name: zimablade
 working_dir: ./docker/zimablade
@@ -7,6 +8,9 @@ auto_discovery:
   delete: true
 external_secrets:
   EMAIL: op://Services/LetsEncrypt/username
+  TRAEFIK_OVH_APPLICATION_KEY: op://Automation/OVHcloud - Traefik ZimaBlade/application_key
+  TRAEFIK_OVH_APPLICATION_SECRET: op://Automation/OVHcloud - Traefik ZimaBlade/application_secret
+  TRAEFIK_OVH_CONSUMER_KEY: op://Automation/OVHcloud - Traefik ZimaBlade/consumer_key
   TRAEFIK_API_BASICAUTH_DASHBOARD: op://Services/Traefik/htpassword
   TRAEFIK_CF_DNS_API_TOKEN: op://Automation/Cloudflare/API Tokens/truenas_traefik
   TOWONEL_INVITE_TOKEN: op://Services/towonel-tunnel/tokens/paola

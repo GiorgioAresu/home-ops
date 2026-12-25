@@ -12,6 +12,9 @@ external_secrets:
   GARAGE_RPC_SECRET: op://Services/Garage/GARAGE_RPC_SECRET
   TRAEFIK_API_BASICAUTH_DASHBOARD: op://Services/Traefik/htpassword
   TRAEFIK_CF_DNS_API_TOKEN: op://Automation/Cloudflare/API Tokens/truenas_traefik
+  TRAEFIK_OVH_APPLICATION_KEY: op://Automation/OVHcloud - Traefik TrueNAS/application_key
+  TRAEFIK_OVH_APPLICATION_SECRET: op://Automation/OVHcloud - Traefik TrueNAS/application_secret
+  TRAEFIK_OVH_CONSUMER_KEY: op://Automation/OVHcloud - Traefik TrueNAS/consumer_key
   ZOT_HTPASSWD: op://Services/Zot/htpasswd
   ZOT_OIDC_CLIENT_ID: op://Automation/Pocket-ID - Zot/client_id
   ZOT_OIDC_CLIENT_SECRET: op://Automation/Pocket-ID - Zot/client_secret

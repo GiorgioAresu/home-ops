@@ -1,0 +1,35 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/externaldns.k8s.io/dnsendpoint_v1alpha1.json
+# Replace <icarus-public-ip> with the public IPv4 address assigned to the Icarus VPS.
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: public-edge
+  labels:
+    external-dns.aresu.eu/ovh: "true"
+spec:
+  endpoints:
+    - dnsName: ingress-ext.aresu.eu
+      recordType: A
+      targets:
+        - &vps_ip "<icarus-public-ip>"
+    - dnsName: icarus-doco-cd.aresu.eu
+      recordType: A
+      targets:
+        - *vps_ip
+    - dnsName: icarus-gatus.aresu.eu
+      recordType: A
+      targets:
+        - *vps_ip
+    - dnsName: hass.paola.aresu.eu
+      recordType: A
+      targets:
+        - *vps_ip
+    - dnsName: dococd.paola.aresu.eu
+      recordType: A
+      targets:
+        - *vps_ip
+    - dnsName: truenas.paola.aresu.eu
+      recordType: A
+      targets:
+        - *vps_ip
