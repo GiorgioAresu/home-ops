@@ -35,6 +35,12 @@
     - name: Check host connectivity
       ansible.builtin.ping:
 
+    - name: Refuse to run against other managed hosts
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'icarus' or inventory_hostname is match('^[0-9.]+$')
+        fail_msg: This playbook configures Icarus only; pass --limit icarus or -i <ip>,.
+
     - name: "update hostnames"
       tags:
         - bootstrap
@@ -576,6 +582,35 @@
             port: 8088
             timeout: 180
 
+        - name: crowdsec | Read stored bouncer key
+          ansible.builtin.slurp:
+            src: /var/opt/crowdsec-bouncer.key
+          register: bouncer_key_file
+          failed_when: false
+          no_log: true
+
+        - name: crowdsec | Detect bouncer key rotation
+          ansible.builtin.set_fact:
+            bouncer_key_rotated: >-
+              {{ bouncer_key_file.content is defined and
+                 (bouncer_key_file.content | b64decode | trim) != (crowdsec_api_key | trim) }}
+          no_log: true
+
+        - name: crowdsec | Remove stale firewall bouncer
+          ansible.builtin.command:
+            argv:
+              - docker
+              - exec
+              - crowdsec
+              - cscli
+              - bouncers
+              - delete
+              - firewall
+          when: bouncer_key_rotated | bool
+          changed_when: true
+          failed_when: false
+          no_log: true
+
         - name: crowdsec | Register firewall bouncer (idempotent)
           ansible.builtin.shell: |
             set -e
@@ -586,6 +621,16 @@
             fi
           register: bouncer_reg
           changed_when: "'ALREADY_REGISTERED' not in bouncer_reg.stdout"
+          no_log: true
+
+        - name: crowdsec | Store firewall bouncer key
+          ansible.builtin.copy:
+            content: "{{ crowdsec_api_key }}\n"
+            dest: /var/opt/crowdsec-bouncer.key
+            owner: root
+            group: root
+            mode: "0600"
+          no_log: true
 
         - name: crowdsec | Register CAPI (community blocklist)
           ansible.builtin.shell: |
@@ -632,6 +677,7 @@
             owner: root
             group: root
             mode: "0755"
+          register: geoblock_script
 
         - name: geo-block | Install service
           ansible.builtin.template:
@@ -640,6 +686,7 @@
             owner: root
             group: root
             mode: "0644"
+          register: geoblock_service
           notify: Reload systemd daemon
 
         - name: geo-block | Install timer
@@ -651,10 +698,11 @@
             mode: "0644"
           notify: Reload systemd daemon
 
-        - name: geo-block | Run initial block update
+        - name: geo-block | Apply block list
           ansible.builtin.shell:
             cmd: /var/opt/geo-block/update-country-blocks.sh "{{ blocked_countries | join(' ') }}"
-            creates: /var/opt/geo-block/zones
+          when: geoblock_service is changed or geoblock_script is changed
+          changed_when: true
 
         - name: geo-block | Enable and start timer
           ansible.builtin.systemd:
