@@ -151,16 +151,16 @@ spec:
                   {
                     echo "# HELP qbittorrent_port_forward_last_success_timestamp_seconds Unix time of the last successful Proton port forward renewal."
                     echo "# TYPE qbittorrent_port_forward_last_success_timestamp_seconds gauge"
-                    echo "qbittorrent_port_forward_last_success_timestamp_seconds ${LAST_SUCCESS}"
+                    echo "qbittorrent_port_forward_last_success_timestamp_seconds $LAST_SUCCESS"
                     echo "# HELP qbittorrent_port_forward_port Last listening port applied to qBittorrent from Proton."
                     echo "# TYPE qbittorrent_port_forward_port gauge"
-                    echo "qbittorrent_port_forward_port ${CURRENT_PORT}"
+                    echo "qbittorrent_port_forward_port $CURRENT_PORT"
                     echo "# HELP qbittorrent_port_forward_consecutive_failures Number of consecutive failed port forward cycles."
                     echo "# TYPE qbittorrent_port_forward_consecutive_failures gauge"
-                    echo "qbittorrent_port_forward_consecutive_failures ${CONSECUTIVE_FAILURES}"
+                    echo "qbittorrent_port_forward_consecutive_failures $CONSECUTIVE_FAILURES"
                     echo "# HELP qbittorrent_port_forward_failures_total Total number of failed port forward cycles."
                     echo "# TYPE qbittorrent_port_forward_failures_total counter"
-                    echo "qbittorrent_port_forward_failures_total ${FAILURE_TOTAL}"
+                    echo "qbittorrent_port_forward_failures_total $FAILURE_TOTAL"
                   } > "$METRICS_FILE"
                 }
 
@@ -220,9 +220,9 @@ spec:
                       PORT_OK=true
                     fi
                   elif [ "$TCP_OK" = true ] && [ "$UDP_OK" = true ]; then
-                    echo "Proton returned different TCP and UDP ports: TCP ${PORT}, UDP ${UDP_PORT}"
+                    echo "Proton returned different TCP and UDP ports: TCP $PORT, UDP $UDP_PORT"
                   else
-                    echo "Failed to renew port from Proton VPN (TCP rc ${TCP_RC}, UDP rc ${UDP_RC})"
+                    echo "Failed to renew port from Proton VPN (TCP rc $TCP_RC, UDP rc $UDP_RC)"
                   fi
 
                   if [ "$PORT_OK" = true ]; then
