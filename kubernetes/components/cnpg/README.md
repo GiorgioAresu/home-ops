@@ -16,6 +16,8 @@ dependsOn:
     namespace: database
   - name: cloudnative-pg-plugin-barman-cloud
     namespace: database
+  - name: cloudnative-pg-catalog
+    namespace: database
 postBuild:
   substitute:
     APP: my-app
@@ -52,6 +54,16 @@ cutting it over. Keep the old database intact until validation and a new backup
 both succeed. The seed recipe itself creates an empty database; it does not
 export or import application data.
 
-The generic `pg18` component uses the minimal PostgreSQL image. Apps that need
-pgvector or VectorChord should keep a specialized cluster definition, as
-Kritika does upstream, unless a suitable extension-enabled component is added.
+The `pg18` and `pg19` components resolve the PostgreSQL image and its
+extensions from the `home-operations-minimal-trixie` ClusterImageCatalog, which
+`cloudnative-pg-catalog` applies. An app that uses `pg18`, `pg19`, `pgvector`,
+or `vchord` must also list `cloudnative-pg-catalog` in `dependsOn` with
+namespace `database`, because the Cluster `imageCatalogRef` cannot resolve
+until the ClusterImageCatalog exists. The catalog pins image digests by hand,
+so Renovate does not update it. Refresh the digests from the published
+`home-operations/cnpg-catalogs` catalog when new images ship.
+
+The `pgvector` and `vchord` components add extensions to the Cluster that a
+`pgNN` component renders. Add them to an app's `ks.yaml` together with `pg18` or
+`pg19`. The `vchord` component also includes `pgvector` and sets
+`shared_preload_libraries`.
