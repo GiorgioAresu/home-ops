@@ -43,7 +43,7 @@ spec:
         - image:
             reference: ghcr.io/cloudnative-pg/wal2json:2.7-202612221513-18-trixie@sha256:c212212e93845ff0b12bb00e69173d558ae782954ccd8e88ef14f911aee770f3
           name: wal2json
-      image: ghcr.io/cloudnative-pg/postgresql:18.7-202612210809-minimal-trixie@sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0
+      image: ghcr.io/cloudnative-pg/postgresql:19.0-202612210809-minimal-trixie@sha256:fadec19fa20bff42f0bdeeb340b990b1f82fcd15510b8dcc942f9f362a893206
       major: 18
     - extensions:
         - image:
