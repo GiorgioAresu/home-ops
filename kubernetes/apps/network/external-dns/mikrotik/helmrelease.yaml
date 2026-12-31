@@ -39,10 +39,7 @@ spec:
                 name: externaldns-mikrotik-secret
                 key: MIKROTIK_BASEURL
           - name: MIKROTIK_SKIP_TLS_VERIFY
-            valueFrom:
-              secretKeyRef:
-                name: externaldns-mikrotik-secret
-                key: MIKROTIK_SKIP_TLS_VERIFY
+            value: "true"
           - name: MIKROTIK_DEFAULT_TTL
             value: "86400" # 1d
           - name: MIKROTIK_DEFAULT_COMMENT
