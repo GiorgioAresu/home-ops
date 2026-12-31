@@ -140,7 +140,7 @@ spec:
           limits:
             memory: 2000M
         retention: 14d
-        retentionSize: 20GB
+        retentionSize: 25GB
         ruleSelectorNilUsesHelmValues: false
         scrapeConfigSelectorNilUsesHelmValues: false
         scrapeInterval: 1m # Must match interval in Grafana Helm chart
@@ -150,7 +150,7 @@ spec:
             spec:
               resources:
                 requests:
-                  storage: 10Gi
+                  storage: 30Gi
 
       route:
         main:
