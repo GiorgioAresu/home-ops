@@ -19,8 +19,8 @@ metadata:
 spec:
   allowCrossNamespaceImport: true
   configMapRef:
-    name: agentgateway-controller-dashboard
-    key: agentgateway.json
+    name: agentgateway-dashboard
+    key: dashboard.json
   datasources:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS

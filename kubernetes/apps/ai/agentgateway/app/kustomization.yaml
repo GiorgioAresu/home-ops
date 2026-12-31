@@ -7,3 +7,9 @@ resources:
   - ./helmrelease.yaml
   - ./grafanadashboard.yaml
   - ./httproute.yaml
+configMapGenerator:
+  - name: agentgateway-dashboard
+    files:
+      - dashboard.json
+    options:
+      disableNameSuffixHash: true
