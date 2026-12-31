@@ -2,8 +2,14 @@
 
 This terraform setup contains the configuration for the travel router, currently a Mikrotik hAP lite.
 
+## Variables
+
+Secret values are `op://` references in `.env.1pass`; plain values and `known_wifis` are in the gitignored `credentials.auto.tfvars`. Run `just terraform plan travel-router` or `op run --env-file=.env.1pass -- terraform plan`. See `../README.md`.
+
+## Apply
+
 ```shell
-terraform apply
+just terraform apply travel-router
 ```
 
 ## Initial setup
