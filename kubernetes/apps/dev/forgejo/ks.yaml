@@ -6,7 +6,6 @@ metadata:
   name: forgejo
 spec:
   components:
-    - ../../../../components/anubis
     - ../../../../components/kopiur/backup
     - ../../../../components/valkey
   dependsOn:
@@ -26,8 +25,6 @@ spec:
       KOPIUR_CAPACITY: 10Gi
       KOPIUR_MOVER_UID: "1000"
       KOPIUR_MOVER_GID: "1000"
-      ANUBIS_TARGET: http://forgejo-http.dev.svc.cluster.local:3000
-      ANUBIS_MEM_LIMIT: 384Mi
   prune: true
   sourceRef:
     kind: GitRepository
