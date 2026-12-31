@@ -1,0 +1,43 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: qbittorrent
+spec:
+  groups:
+    - name: qbittorrent.port-forward
+      rules:
+        - alert: QbittorrentPortForwardFailing
+          expr: qbittorrent_port_forward_consecutive_failures >= 3
+          labels:
+            severity: warning
+          annotations:
+            summary: "qBittorrent port forward renewal is failing"
+            description: >-
+              The portmanager sidecar failed three or more Proton NAT-PMP renewals in a row.
+              qBittorrent keeps its last listening port, and incoming peer connections stop.
+              Check the MikroTik Proton WireGuard handshake and the portmanager pod logs.
+
+        - alert: QbittorrentPortForwardStale
+          expr: time() - qbittorrent_port_forward_last_success_timestamp_seconds > 300
+          labels:
+            severity: critical
+          annotations:
+            summary: "qBittorrent port forward is stale"
+            description: >-
+              The portmanager sidecar has no successful Proton port renewal for more than 5 minutes.
+              The WireGuard tunnel is down or Proton NAT-PMP is failing.
+              Check the MikroTik peer wg-proton and the Proton configuration.
+
+        - alert: QbittorrentPortForwardMetricsMissing
+          expr: absent(qbittorrent_port_forward_last_success_timestamp_seconds)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "qBittorrent port forward metrics are missing"
+            description: >-
+              Prometheus has no qbittorrent_port_forward metrics.
+              The portmanager sidecar, its metrics endpoint, the PodMonitor, or the
+              network policy ingress rule is broken.

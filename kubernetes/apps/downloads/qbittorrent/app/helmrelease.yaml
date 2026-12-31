@@ -41,6 +41,15 @@ spec:
               - ports:
                   - port: "8080"
                     protocol: TCP
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: observability
+                  app.kubernetes.io/name: prometheus
+                  app.kubernetes.io/instance: kube-prometheus-stack
+            toPorts:
+              - ports:
+                  - port: "9101"
+                    protocol: TCP
           - fromEntities:
               - world
             toPorts:
@@ -115,6 +124,10 @@ spec:
             image:
               repository: docker.io/library/alpine
               tag: "3.25"
+            ports:
+              - name: metrics
+                containerPort: 9101
+                protocol: TCP
             command:
               - /bin/sh
               - -c
@@ -122,36 +135,104 @@ spec:
                 apk add --no-cache libnatpmp curl jq
 
                 PROTON_GW="10.2.0.1"  # WireGuard gateway
-                MIKROTIK_GW="10.17.90.1" # MikroTik VLAN IP
                 QBIT_API="http://localhost:8080"
+                METRICS_DIR="/tmp/portmanager"
+                METRICS_FILE="$METRICS_DIR/metrics"
+                METRICS_PORT="9101"
                 OLD_PORT=0
+                CURRENT_PORT=0
+                LAST_SUCCESS=0
+                CONSECUTIVE_FAILURES=0
+                FAILURE_TOTAL=0
+
+                mkdir -p "$METRICS_DIR" /tmp/www/cgi-bin
+
+                write_metrics() {
+                  {
+                    echo "# HELP qbittorrent_port_forward_last_success_timestamp_seconds Unix time of the last successful Proton port forward renewal."
+                    echo "# TYPE qbittorrent_port_forward_last_success_timestamp_seconds gauge"
+                    echo "qbittorrent_port_forward_last_success_timestamp_seconds ${LAST_SUCCESS}"
+                    echo "# HELP qbittorrent_port_forward_port Last listening port applied to qBittorrent from Proton."
+                    echo "# TYPE qbittorrent_port_forward_port gauge"
+                    echo "qbittorrent_port_forward_port ${CURRENT_PORT}"
+                    echo "# HELP qbittorrent_port_forward_consecutive_failures Number of consecutive failed port forward cycles."
+                    echo "# TYPE qbittorrent_port_forward_consecutive_failures gauge"
+                    echo "qbittorrent_port_forward_consecutive_failures ${CONSECUTIVE_FAILURES}"
+                    echo "# HELP qbittorrent_port_forward_failures_total Total number of failed port forward cycles."
+                    echo "# TYPE qbittorrent_port_forward_failures_total counter"
+                    echo "qbittorrent_port_forward_failures_total ${FAILURE_TOTAL}"
+                  } > "$METRICS_FILE"
+                }
+
+                printf '%s\n' \
+                  '#!/bin/sh' \
+                  'echo "Content-Type: text/plain; version=0.0.4; charset=utf-8"' \
+                  'echo' \
+                  'cat /tmp/portmanager/metrics' \
+                  > /tmp/www/cgi-bin/metrics
+                chmod +x /tmp/www/cgi-bin/metrics
+                write_metrics
+                httpd -f -p "$METRICS_PORT" -h /tmp/www &
+
                 while true; do
                   echo "$(date): Requesting port from Proton VPN..."
+                  TCP_OUTPUT=$(natpmpc -g "$PROTON_GW" -a 1 0 tcp 60 2>&1)
+                  TCP_RC=$?
+                  PORT=$(echo "$TCP_OUTPUT" | grep "Mapped public port" | awk '{print $4}')
 
-                  # Request port from Proton (TCP, 60 second lease)
-                  PROTON_OUTPUT=$(natpmpc -g $PROTON_GW -a 1 0 tcp 60 2>&1)
-                  PORT=$(echo "$PROTON_OUTPUT" | grep "Mapped public port" | awk '{print $4}')
+                  # Renew the UDP mapping on every cycle as well
+                  UDP_OUTPUT=$(natpmpc -g "$PROTON_GW" -a 1 0 udp 60 2>&1)
+                  UDP_RC=$?
+                  UDP_PORT=$(echo "$UDP_OUTPUT" | grep "Mapped public port" | awk '{print $4}')
 
-                  if [ -n "$PORT" ] && [ "$PORT" -gt 0 ]; then
+                  TCP_OK=false
+                  if [ "$TCP_RC" -eq 0 ] && [ -n "$PORT" ]; then
+                    if [ "$PORT" -gt 0 ] 2>/dev/null; then
+                      TCP_OK=true
+                    fi
+                  fi
+
+                  UDP_OK=false
+                  if [ "$UDP_RC" -eq 0 ] && [ -n "$UDP_PORT" ]; then
+                    if [ "$UDP_PORT" -gt 0 ] 2>/dev/null; then
+                      UDP_OK=true
+                    fi
+                  fi
+
+                  PORT_OK=false
+                  if [ "$TCP_OK" = true ] && [ "$UDP_OK" = true ] && [ "$PORT" -eq "$UDP_PORT" ]; then
                     if [ "$PORT" -ne "$OLD_PORT" ]; then
-                      echo "Got port $PORT from Proton"
-
-                      # Also request UDP
-                      natpmpc -g $PROTON_GW -a 1 0 udp 60 >/dev/null 2>&1
-
-                      # Update qBittorrent listening port
+                      echo "Got port $PORT from Proton (TCP and UDP)"
                       echo "Updating qBittorrent to use port $PORT..."
-                      curl -s --data "json={\"listen_port\":$PORT}" \
-                        $QBIT_API/api/v2/app/setPreferences
-
-                      echo "Port forward active: $PORT"
-                      OLD_PORT=$PORT
+                      if curl -sS --fail --max-time 5 -o /dev/null \
+                        --data "json={\"listen_port\":$PORT}" \
+                        "$QBIT_API/api/v2/app/setPreferences"; then
+                        echo "Port forward active: $PORT"
+                        OLD_PORT=$PORT
+                        CURRENT_PORT=$PORT
+                        PORT_OK=true
+                      else
+                        echo "Failed to set qBittorrent listen port to $PORT"
+                      fi
                     else
                       echo "Port didn't change"
+                      CURRENT_PORT=$PORT
+                      PORT_OK=true
                     fi
+                  elif [ "$TCP_OK" = true ] && [ "$UDP_OK" = true ]; then
+                    echo "Proton returned different TCP and UDP ports: TCP ${PORT}, UDP ${UDP_PORT}"
                   else
-                    echo "Failed to get port from Proton VPN"
+                    echo "Failed to renew port from Proton VPN (TCP rc ${TCP_RC}, UDP rc ${UDP_RC})"
                   fi
+
+                  if [ "$PORT_OK" = true ]; then
+                    LAST_SUCCESS=$(date +%s)
+                    CONSECUTIVE_FAILURES=0
+                  else
+                    CONSECUTIVE_FAILURES=$((CONSECUTIVE_FAILURES + 1))
+                    FAILURE_TOTAL=$((FAILURE_TOTAL + 1))
+                  fi
+                  write_metrics
 
                   # Renew every 45 seconds (before 60s timeout)
                   sleep 45

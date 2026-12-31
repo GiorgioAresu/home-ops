@@ -20,6 +20,41 @@ spec:
               Prometheus cannot scrape the MikroTik exporter (job=mikrotik-exporter).
               Check that the mktxp pod is running and the service on port 49090 is reachable.
 
+    # ── WireGuard / VPN Exit ────────────────────────────────────────────────
+    - name: mikrotik.wireguard
+      rules:
+        - alert: MikrotikProtonWireGuardHandshakeStale
+          expr: |-
+            mktxp_last_handshake{interface="wg-proton"} == 0
+            or
+            mktxp_last_handshake{interface="wg-proton"} > 600
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Proton VPN WireGuard handshake is stale"
+            description: >-
+              The MikroTik peer wg-proton has no handshake newer than 10 minutes.
+              qBittorrent and other VLAN 90 traffic lose their VPN path.
+              Reconnect the peer, or switch the Proton configuration in 1Password
+              and run `just terraform apply network`.
+
+        - alert: MikrotikProtonWireGuardHandshakeStaleCritical
+          expr: |-
+            mktxp_last_handshake{interface="wg-proton"} == 0
+            or
+            mktxp_last_handshake{interface="wg-proton"} > 1800
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Proton VPN WireGuard tunnel is down"
+            description: >-
+              The MikroTik peer wg-proton has no handshake newer than 30 minutes.
+              The VPN exit is down and torrent traffic is blackholed.
+              Switch the Proton configuration in 1Password and run
+              `just terraform apply network`, then restart the qBittorrent pod.
+
     # ── Temperature ──────────────────────────────────────────────────────────
     - name: mikrotik.temperature
       rules:
