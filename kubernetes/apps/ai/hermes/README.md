@@ -166,6 +166,14 @@ commit identity from the authenticated account API or an operator-supplied
 `/opt/data/shared/forge-identities.json`. That optional file is deliberately
 not created or populated by GitOps. Never put credentials in it or in GitOps.
 
+`hermes-github` is the source of the read-only
+`/mnt/secrets/forges/github/github.com` credential. It carries the same
+1Password item, `GitHub - Hermes`, that the container already receives as the
+`GH_TOKEN` environment variable. Before `forge-auth` or `forge-git` can use it,
+`github.com` must map to provider `github` in the PVC-resident
+`/opt/data/shared/forge-hosts.json` host mapping. GitOps does not manage that
+file.
+
 To add another forge, create an ExternalSecret only after its credential exists,
 mount the Secret read-only at
 `/mnt/secrets/forges/<provider>` with its key named for the forge hostname, and
