@@ -42,6 +42,9 @@ spec:
       news_feed_enabled: "false"
     plugins:
       plugin_admin_enabled: "false"
+      # Grafana 13 updates bundled datasource plugins on boot. On a read-only root
+      # filesystem the install fails after unload and leaves the plugin unregistered.
+      preinstall_auto_update: "false"
     security:
       angular_support_enabled: "true"
     server:
