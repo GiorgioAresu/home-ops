@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: zigbee2mqtt-rules
+spec:
+  groups:
+    - name: zigbee2mqtt.rules
+      rules:
+        # Counts restarts of one container inside one pod. A replacement pod,
+        # such as one created by an eviction or an image update, starts at zero.
+        - alert: Zigbee2mqttRestarted
+          expr: |-
+            increase(kube_pod_container_status_restarts_total{namespace="home-automation", container="app", pod=~"zigbee2mqtt-.*"}[30m]) >= 1
+          labels:
+            severity: warning
+          annotations:
+            summary: zigbee2mqtt restarted
+            description: >-
+              Container {{ $labels.container }} in pod {{ $labels.namespace }}/{{ $labels.pod }} restarted {{ $value }} time(s) in the last 30 minutes.
+              A liveness restart means no Zigbee device reported for 80 minutes.
