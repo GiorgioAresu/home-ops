@@ -17,7 +17,7 @@ configs:
           asDefault: true
           http:
             tls:
-              certResolver: cloudflare
+              certResolver: desec
               options: pq-tls13@file
           transport:
             respondingTimeouts:
