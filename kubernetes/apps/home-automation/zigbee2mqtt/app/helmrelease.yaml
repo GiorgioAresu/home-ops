@@ -86,6 +86,31 @@ spec:
               ZIGBEE2MQTT_CONFIG_SERIAL_PORT: tcp://10.17.1.40:6638
               ZIGBEE2MQTT_CONFIG_SERIAL_BAUDRATE: 115200
               ZIGBEE2MQTT_CONFIG_SERIAL_DISABLE_LED: false
+            probes:
+              # The coordinator socket can stay open while the radio stops passing traffic.
+              # zigbee2mqtt does not detect this. database.db stores a numeric lastSeen in epoch
+              # milliseconds for each device; the ISO_8601 setting only formats MQTT messages.
+              # database.db is written every 5 minutes. The probe fails when the newest device
+              # record is 80 minutes old. Three failed checks 5 minutes apart restart the pod,
+              # so a restart follows about 90 to 95 minutes of silence.
+              # The smart plugs and weather sensors report on a cycle of minutes, so a healthy
+              # mesh refreshes lastSeen around the clock. With no paired devices, the probe passes.
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - node
+                      - -e
+                      - >-
+                        const d=require("fs").readFileSync("/data/database.db","utf8").trim().split("\n")
+                        .map(JSON.parse).filter(x=>x.type==="Router"||x.type==="EndDevice"||x.type==="GreenPower").map(x=>x.lastSeen||0);
+                        process.exit(d.length===0||Date.now()-Math.max(...d)<4800000?0:1)
+                  initialDelaySeconds: 900
+                  periodSeconds: 300
+                  timeoutSeconds: 10
+                  failureThreshold: 3
             resources:
               requests:
                 cpu: 50m
