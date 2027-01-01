@@ -40,6 +40,8 @@
         that:
           - inventory_hostname == 'icarus' or inventory_hostname is match('^[0-9.]+$')
         fail_msg: This playbook configures Icarus only; pass --limit icarus or -i <ip>,.
+      tags:
+        - always
 
     - name: "update hostnames"
       tags:
@@ -597,18 +599,19 @@
           no_log: true
 
         - name: crowdsec | Remove stale firewall bouncer
-          ansible.builtin.command:
-            argv:
-              - docker
-              - exec
-              - crowdsec
-              - cscli
-              - bouncers
-              - delete
-              - firewall
+          ansible.builtin.shell: |
+            set -euo pipefail
+            bouncers=$(docker exec crowdsec cscli bouncers list -o json)
+            if jq -e '.[] | select(.name=="firewall")' >/dev/null <<<"$bouncers"; then
+              docker exec crowdsec cscli bouncers delete firewall || true
+            fi
+            bouncers=$(docker exec crowdsec cscli bouncers list -o json)
+            if jq -e '.[] | select(.name=="firewall")' >/dev/null <<<"$bouncers"; then
+              echo "stale firewall bouncer still registered" >&2
+              exit 1
+            fi
           when: bouncer_key_rotated | bool
           changed_when: true
-          failed_when: false
           no_log: true
 
         - name: crowdsec | Register firewall bouncer (idempotent)
