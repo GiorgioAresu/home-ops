@@ -54,7 +54,7 @@ spec:
     logLevel: info
     podAnnotations:
       secret.reloader.stakater.com/reload: externaldns-desec-secret
-    policy: upsert-only
+    policy: sync
     provider:
       name: webhook
       webhook:
@@ -76,6 +76,12 @@ spec:
           httpGet:
             path: /readyz
             port: http-webhook
+    resources:
+      requests:
+        cpu: 13m
+        memory: 50Mi
+      limits:
+        memory: 60Mi
     registry: txt
     serviceMonitor:
       enabled: true

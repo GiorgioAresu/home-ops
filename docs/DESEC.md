@@ -203,9 +203,11 @@ Apply the repository branch after review. The branch removes the OVH DNS
 integration and adds these deSEC resources. Cloudflare stays active during
 this step.
 
-- `externaldns-desec` runs with `policy: upsert-only`. It ignores the
-  `external-dns.aresu.eu/cloudflare` labeled records. It creates records in
-  the deSEC zone only.
+- `externaldns-desec` runs with `policy: sync`. Before enabling `sync`, confirm
+  that the `externaldns-%{record_type}.` ownership TXT records exist for every
+  managed record and that the static records in the deSEC zone are complete.
+  It ignores the `external-dns.aresu.eu/cloudflare` labeled records. It creates
+  records in the deSEC zone only.
 - `externaldns-cloudflare` ignores records labeled
   `external-dns.aresu.eu/desec`.
 - `cert-manager-webhook-desec` serves the webhook API group `acme.aresu.eu`.
@@ -291,9 +293,10 @@ keep the explicit name. Remove the old Cloudflare API tokens and the old
 Cloudflare DNS zone only after the new zone has renewed certificates at least
 once.
 
-Change `policy` from `upsert-only` to `sync` in a separate change after the
-`externaldns-%{record_type}.` ownership TXT records exist in deSEC. Do not
-switch to `sync` before the static records and the deSEC zone are complete.
+`externaldns-desec` uses `policy: sync`. Do not enable `sync` before the
+`externaldns-%{record_type}.` ownership TXT records exist in deSEC and the
+static records and the deSEC zone are complete. After reconciliation, check the
+controller log for unexpected deletions.
 
 ## 8. Rollback
 

@@ -257,10 +257,10 @@ Merge the deSEC branch while Cloudflare stays active:
 After Flux reconciles, wait for the controller and inspect what it wrote to the
 deSEC zone. Use the deSEC authoritative names from `docs/DESEC.md`.
 
-The deSEC instance starts with `policy: upsert-only`, so its first reconciliation
-does not delete records that lack the `externaldns-%{record_type}.` TXT
-registry. After the registry TXT records exist in the deSEC zone, switch
-`policy` to `sync` in a separate change.
+The deSEC instance uses `policy: sync`. Enable it only after the
+`externaldns-%{record_type}.` ownership TXT records exist in the deSEC zone for
+every managed record and the static records are complete. After reconciliation,
+check the controller log for unexpected deletions.
 
 ```sh
 kubectl -n network get externalsecret externaldns-desec
