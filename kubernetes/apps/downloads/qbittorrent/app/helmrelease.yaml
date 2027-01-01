@@ -122,121 +122,221 @@ spec:
               readOnlyRootFilesystem: true
           portmanager:
             image:
-              repository: docker.io/library/alpine
-              tag: "3.25"
+              repository: docker.io/library/python
+              tag: "3.14-alpine3.25"
             ports:
               - name: metrics
                 containerPort: 9101
                 protocol: TCP
             command:
-              - /bin/sh
+              - /usr/local/bin/python3
               - -c
               - |
-                apk add --no-cache libnatpmp curl jq
+                import json
+                import os
+                import socket
+                import struct
+                import threading
+                import time
+                import urllib.error
+                import urllib.parse
+                import urllib.request
+                from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-                PROTON_GW="10.2.0.1"  # WireGuard gateway
-                QBIT_API="http://localhost:8080"
-                METRICS_DIR="/tmp/portmanager"
-                METRICS_FILE="$METRICS_DIR/metrics"
-                METRICS_PORT="9101"
-                OLD_PORT=0
-                CURRENT_PORT=0
-                LAST_SUCCESS=0
-                CONSECUTIVE_FAILURES=0
-                FAILURE_TOTAL=0
+                GATEWAY = os.environ.get("NATPMP_GATEWAY", "10.2.0.1")
+                QBIT_URL = os.environ.get("QBIT_URL", "http://localhost:8080").rstrip("/")
+                METRICS_PORT = int(os.environ.get("METRICS_PORT", "9101"))
+                RENEW_SECONDS = int(os.environ.get("RENEW_SECONDS", "45"))
+                NATPMP_PORT = 5351
+                PROTO_UDP = 1
+                PROTO_TCP = 2
 
-                mkdir -p "$METRICS_DIR" /tmp/www/cgi-bin
-
-                write_metrics() {
-                  {
-                    echo "# HELP qbittorrent_port_forward_last_success_timestamp_seconds Unix time of the last successful Proton port forward renewal."
-                    echo "# TYPE qbittorrent_port_forward_last_success_timestamp_seconds gauge"
-                    echo "qbittorrent_port_forward_last_success_timestamp_seconds $LAST_SUCCESS"
-                    echo "# HELP qbittorrent_port_forward_port Last listening port applied to qBittorrent from Proton."
-                    echo "# TYPE qbittorrent_port_forward_port gauge"
-                    echo "qbittorrent_port_forward_port $CURRENT_PORT"
-                    echo "# HELP qbittorrent_port_forward_consecutive_failures Number of consecutive failed port forward cycles."
-                    echo "# TYPE qbittorrent_port_forward_consecutive_failures gauge"
-                    echo "qbittorrent_port_forward_consecutive_failures $CONSECUTIVE_FAILURES"
-                    echo "# HELP qbittorrent_port_forward_failures_total Total number of failed port forward cycles."
-                    echo "# TYPE qbittorrent_port_forward_failures_total counter"
-                    echo "qbittorrent_port_forward_failures_total $FAILURE_TOTAL"
-                  } > "$METRICS_FILE"
+                state = {
+                    "old_port": 0,
+                    "current_port": 0,
+                    "last_success": 0,
+                    "consecutive_failures": 0,
+                    "failure_total": 0,
                 }
+                state_lock = threading.Lock()
 
-                printf '%s\n' \
-                  '#!/bin/sh' \
-                  'echo "Content-Type: text/plain; version=0.0.4; charset=utf-8"' \
-                  'echo' \
-                  'cat /tmp/portmanager/metrics' \
-                  > /tmp/www/cgi-bin/metrics
-                chmod +x /tmp/www/cgi-bin/metrics
-                write_metrics
-                httpd -f -p "$METRICS_PORT" -h /tmp/www &
 
-                while true; do
-                  echo "$(date): Requesting port from Proton VPN..."
-                  TCP_OUTPUT=$(natpmpc -g "$PROTON_GW" -a 1 0 tcp 60 2>&1)
-                  TCP_RC=$?
-                  PORT=$(echo "$TCP_OUTPUT" | grep "Mapped public port" | awk '{print $4}')
+                def log(message):
+                    print(message, flush=True)
 
-                  # Renew the UDP mapping on every cycle as well
-                  UDP_OUTPUT=$(natpmpc -g "$PROTON_GW" -a 1 0 udp 60 2>&1)
-                  UDP_RC=$?
-                  UDP_PORT=$(echo "$UDP_OUTPUT" | grep "Mapped public port" | awk '{print $4}')
 
-                  TCP_OK=false
-                  if [ "$TCP_RC" -eq 0 ] && [ -n "$PORT" ]; then
-                    if [ "$PORT" -gt 0 ] 2>/dev/null; then
-                      TCP_OK=true
-                    fi
-                  fi
+                def metrics_text():
+                    with state_lock:
+                        values = dict(state)
+                    lines = [
+                        "# HELP qbittorrent_port_forward_last_success_timestamp_seconds Unix time of the last successful Proton port forward renewal.",
+                        "# TYPE qbittorrent_port_forward_last_success_timestamp_seconds gauge",
+                        "qbittorrent_port_forward_last_success_timestamp_seconds {}".format(values["last_success"]),
+                        "# HELP qbittorrent_port_forward_port Last listening port applied to qBittorrent from Proton.",
+                        "# TYPE qbittorrent_port_forward_port gauge",
+                        "qbittorrent_port_forward_port {}".format(values["current_port"]),
+                        "# HELP qbittorrent_port_forward_consecutive_failures Number of consecutive failed port forward cycles.",
+                        "# TYPE qbittorrent_port_forward_consecutive_failures gauge",
+                        "qbittorrent_port_forward_consecutive_failures {}".format(values["consecutive_failures"]),
+                        "# HELP qbittorrent_port_forward_failures_total Total number of failed port forward cycles.",
+                        "# TYPE qbittorrent_port_forward_failures_total counter",
+                        "qbittorrent_port_forward_failures_total {}".format(values["failure_total"]),
+                    ]
+                    return "\n".join(lines) + "\n"
 
-                  UDP_OK=false
-                  if [ "$UDP_RC" -eq 0 ] && [ -n "$UDP_PORT" ]; then
-                    if [ "$UDP_PORT" -gt 0 ] 2>/dev/null; then
-                      UDP_OK=true
-                    fi
-                  fi
 
-                  PORT_OK=false
-                  if [ "$TCP_OK" = true ] && [ "$UDP_OK" = true ] && [ "$PORT" -eq "$UDP_PORT" ]; then
-                    if [ "$PORT" -ne "$OLD_PORT" ]; then
-                      echo "Got port $PORT from Proton (TCP and UDP)"
-                      echo "Updating qBittorrent to use port $PORT..."
-                      if curl -sS --fail --max-time 5 -o /dev/null \
-                        --data "json={\"listen_port\":$PORT}" \
-                        "$QBIT_API/api/v2/app/setPreferences"; then
-                        echo "Port forward active: $PORT"
-                        OLD_PORT=$PORT
-                        CURRENT_PORT=$PORT
-                        PORT_OK=true
-                      else
-                        echo "Failed to set qBittorrent listen port to $PORT"
-                      fi
-                    else
-                      echo "Port didn't change"
-                      CURRENT_PORT=$PORT
-                      PORT_OK=true
-                    fi
-                  elif [ "$TCP_OK" = true ] && [ "$UDP_OK" = true ]; then
-                    echo "Proton returned different TCP and UDP ports: TCP $PORT, UDP $UDP_PORT"
-                  else
-                    echo "Failed to renew port from Proton VPN (TCP rc $TCP_RC, UDP rc $UDP_RC)"
-                  fi
+                class MetricsHandler(BaseHTTPRequestHandler):
+                    def do_GET(self):
+                        if self.path != "/metrics":
+                            self.send_error(404)
+                            return
+                        body = metrics_text().encode()
+                        self.send_response(200)
+                        self.send_header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
 
-                  if [ "$PORT_OK" = true ]; then
-                    LAST_SUCCESS=$(date +%s)
-                    CONSECUTIVE_FAILURES=0
-                  else
-                    CONSECUTIVE_FAILURES=$((CONSECUTIVE_FAILURES + 1))
-                    FAILURE_TOTAL=$((FAILURE_TOTAL + 1))
-                  fi
-                  write_metrics
+                    def log_message(self, format, *args):
+                        return
 
-                  # Renew every 45 seconds (before 60s timeout)
-                  sleep 45
-                done
+
+                def natpmp_map(protocol):
+                    # Proton port forwarding accepts one symmetric mapping. Private port 0
+                    # and suggested public port 1 make Proton allocate an external port
+                    # that forwards to the same port on this pod. This matches Proton's
+                    # natpmpc command `-a 1 0 ...` and gluetun's ProtonVPN provider.
+                    request = struct.pack("!BBHHHI", 0, protocol, 0, 0, 1, 60)
+                    errors = []
+                    for timeout in (0.25, 0.5, 1.0):
+                        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                        try:
+                            sock.settimeout(timeout)
+                            sock.connect((GATEWAY, NATPMP_PORT))
+                            sock.send(request)
+                            reply, _ = sock.recvfrom(64)
+                        except OSError as exc:
+                            errors.append(exc.strerror or str(exc) or type(exc).__name__)
+                            continue
+                        finally:
+                            sock.close()
+                        if len(reply) < 16:
+                            errors.append("short reply ({} bytes)".format(len(reply)))
+                            continue
+                        version, opcode, result, _epoch, private_port, public_port, lifetime = struct.unpack(
+                            "!BBHIHHI", reply[:16]
+                        )
+                        if version != 0:
+                            errors.append("unsupported version {}".format(version))
+                            continue
+                        if opcode != 128 + protocol:
+                            errors.append("unexpected opcode {}".format(opcode))
+                            continue
+                        if result != 0:
+                            errors.append("gateway result code {}".format(result))
+                            continue
+                        if private_port != 0:
+                            # Proton echoes the requested private port, which is 0 for the
+                            # symmetric mapping. The assigned public port is the listen port.
+                            errors.append("unexpected private port {}".format(private_port))
+                            continue
+                        if public_port == 0 or lifetime == 0:
+                            errors.append("invalid mapping port {}".format(public_port))
+                            continue
+                        return public_port, None
+                    return None, errors[-1] if errors else "no response"
+
+
+                def set_qbit_port(port):
+                    data = urllib.parse.urlencode({"json": json.dumps({"listen_port": port})}).encode()
+                    request = urllib.request.Request(
+                        "{}/api/v2/app/setPreferences".format(QBIT_URL), data=data, method="POST"
+                    )
+                    try:
+                        with urllib.request.urlopen(request, timeout=5) as response:
+                            response.read()
+                            ok = 200 <= response.status < 300
+                            return ok, None if ok else "HTTP {}".format(response.status)
+                    except (urllib.error.URLError, OSError) as exc:
+                        return False, exc.strerror or str(exc) or type(exc).__name__
+
+
+                def renew():
+                    tcp_port, tcp_error = natpmp_map(PROTO_TCP)
+                    udp_port, udp_error = natpmp_map(PROTO_UDP)
+                    tcp_ok = tcp_port is not None and tcp_port > 0
+                    udp_ok = udp_port is not None and udp_port > 0
+                    port_ok = False
+                    with state_lock:
+                        old_port = state["old_port"]
+
+                    if tcp_ok and udp_ok and tcp_port == udp_port:
+                        if tcp_port != old_port:
+                            log("Got port {} from Proton (TCP and UDP)".format(tcp_port))
+                            log("Updating qBittorrent to use port {}...".format(tcp_port))
+                            ok, error = set_qbit_port(tcp_port)
+                            if ok:
+                                log("Port forward active: {}".format(tcp_port))
+                                with state_lock:
+                                    state["old_port"] = tcp_port
+                                    state["current_port"] = tcp_port
+                                port_ok = True
+                            else:
+                                log("Failed to set qBittorrent listen port to {}: {}".format(tcp_port, error))
+                        else:
+                            log("Port didn't change")
+                            with state_lock:
+                                state["current_port"] = tcp_port
+                            port_ok = True
+                    elif tcp_ok and udp_ok:
+                        log(
+                            "Proton returned different TCP and UDP ports: TCP {}, UDP {}".format(
+                                tcp_port, udp_port
+                            )
+                        )
+                    else:
+                        tcp_detail = tcp_error if tcp_error else tcp_port
+                        udp_detail = udp_error if udp_error else udp_port
+                        log(
+                            "Failed to renew port from Proton VPN (TCP: {}, UDP: {})".format(
+                                tcp_detail, udp_detail
+                            )
+                        )
+
+                    with state_lock:
+                        if port_ok:
+                            state["last_success"] = int(time.time())
+                            state["consecutive_failures"] = 0
+                        else:
+                            state["consecutive_failures"] += 1
+                            state["failure_total"] += 1
+
+
+                def main():
+                    try:
+                        server = ThreadingHTTPServer(("0.0.0.0", METRICS_PORT), MetricsHandler)
+                    except OSError as exc:
+                        raise SystemExit("Failed to bind metrics port {}: {}".format(METRICS_PORT, exc))
+                    server.daemon_threads = True
+                    threading.Thread(target=server.serve_forever, name="metrics", daemon=True).start()
+                    while True:
+                        log(
+                            "{}: Requesting port from Proton VPN...".format(
+                                time.strftime("%a %b %d %H:%M:%S %Z %Y")
+                            )
+                        )
+                        renew()
+                        time.sleep(RENEW_SECONDS)
+
+
+                if __name__ == "__main__":
+                    main()
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: true
     persistence:
       config:
         existingClaim: qbittorrent
