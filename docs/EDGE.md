@@ -7,9 +7,9 @@ MikroTik RB5009. The home cluster terminates TLS on `envoy-external`, on
 the private origin.
 
 Historical record: the repository removed cloudflared, towonel-agent and the
-Pangolin edge from every active path. The live Cloudflare DNS remains in place
-beside the new deSEC DNS resources until cutover. The Cloudflare-to-deSEC
-migration runbook is in `docs/DESEC.md`.
+Pangolin edge from every active path. Public DNS is served by deSEC after the
+nameserver and DS cutover. The Cloudflare-to-deSEC migration runbook is in
+`docs/DESEC.md`.
 
 The repo change is not live verification. The operator runs the commands in
 this document.
