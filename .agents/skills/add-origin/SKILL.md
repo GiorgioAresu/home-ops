@@ -17,7 +17,7 @@ commands pass from an external network.
 |---|---|---|
 | Cluster TLS | the app runs in the cluster behind `envoy-external` | HTTPRoute with `parentRefs: [{name: envoy-external, namespace: network}]`, backend, ExternalSecret if needed |
 | Edge-terminated | TLS ends on Icarus and the origin speaks private HTTP | Caddyfile site, `VPS_LOCAL_HOSTS`, DNSEndpoint A record unless an HTTPRoute owns the name |
-| ZimaBlade pass-through | TLS ends on the ZimaBlade Traefik and Icarus forwards raw TLS | `@zimablade` SNI matcher in the Caddyfile, ZimaBlade Traefik route with its own OVH resolver, DNSEndpoint A record |
+| ZimaBlade pass-through | TLS ends on the ZimaBlade Traefik and Icarus forwards raw TLS | `@zimablade` SNI matcher in the Caddyfile, ZimaBlade Traefik route with its own deSEC resolver, DNSEndpoint A record |
 
 ## Steps
 
@@ -36,13 +36,13 @@ commands pass from an external network.
      Home Assistant and use `X-Forwarded-For`.
    - **ZimaBlade pass-through**: add the hostname to the `@zimablade` matcher
      in the Caddyfile. Add the host and backend to the ZimaBlade Traefik label
-     or file-provider config. Traefik gets its certificate from the OVH DNS-01
+     or file-provider config. Traefik gets its certificate from the deSEC DNS-01
      resolver in `docker/zimablade/01-traefik`.
 3. Add DNS:
    - Cluster HTTPRoutes get a `CNAME ingress-ext.aresu.eu` from
-     `externaldns-ovh`.
+     `externaldns-desec`.
    - Edge-terminated and pass-through names get an `A <icarus-public-ip>` row in
-     `kubernetes/apps/network/external-dns/ovh/public-edge-dnsendpoint.yaml`.
+     `kubernetes/apps/network/external-dns/desec/public-edge-dnsendpoint.yaml`.
    - Do not change split-horizon records in `terraform/network/router-dns.tf` or
      `externaldns-mikrotik`.
 4. Add the least-privilege firewall rule:
@@ -72,7 +72,7 @@ commands pass from an external network.
 - Hostname is stable and is in the origins table.
 - TLS mode is explicit: cluster CA certificate, Icarus ACME certificate, or
   ZimaBlade Traefik certificate.
-- DNS record is owned by the right controller; no duplicate A/CNAME in OVH.
+- DNS record is owned by the right controller; no duplicate A/CNAME in deSEC.
 - Firewall rule names `10.254.45.2` and the exact destination port.
 - No secret is in git; 1Password references use real field names.
 - The proof ran from outside the home LAN and is recorded with the commands and
