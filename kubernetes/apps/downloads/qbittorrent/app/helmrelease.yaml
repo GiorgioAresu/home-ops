@@ -123,7 +123,7 @@ spec:
           portmanager:
             image:
               repository: docker.io/library/python
-              tag: "3.14-alpine3.25"
+              tag: "3.15-alpine3.25"
             ports:
               - name: metrics
                 containerPort: 9101
