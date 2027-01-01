@@ -6,14 +6,14 @@ auto_discovery:
   depth: 1
   delete: true
 external_secrets:
-  EMAIL: op://Services/LetsEncrypt/username
-  GARAGE_ADMIN_TOKEN: op://Services/Garage/GARAGE_ADMIN_TOKEN
-  # GARAGE_METRICS_TOKEN: op://Services/Garage/GARAGE_METRICS_TOKEN
-  GARAGE_RPC_SECRET: op://Services/Garage/GARAGE_RPC_SECRET
-  TRAEFIK_API_BASICAUTH_DASHBOARD: op://Services/Traefik/htpassword
-  TRAEFIK_CF_DNS_API_TOKEN: op://Automation/Cloudflare/API Tokens/truenas_traefik
-  TRAEFIK_DESEC_TOKEN: op://Automation/deSEC - Traefik TrueNAS/password
-  ZOT_HTPASSWD: op://Services/Zot/htpasswd
-  ZOT_OIDC_CLIENT_ID: op://Automation/Pocket-ID - Zot/client_id
-  ZOT_OIDC_CLIENT_SECRET: op://Automation/Pocket-ID - Zot/client_secret
-  ZOT_SESSION_KEYS: op://Services/Zot/session-keys
+  EMAIL: op://Docker/LetsEncrypt/username
+  GARAGE_ADMIN_TOKEN: op://Docker/Garage/GARAGE_ADMIN_TOKEN
+  # GARAGE_METRICS_TOKEN: op://Docker/Garage/GARAGE_METRICS_TOKEN
+  GARAGE_RPC_SECRET: op://Docker/Garage/GARAGE_RPC_SECRET
+  TRAEFIK_API_BASICAUTH_DASHBOARD: op://Docker/Traefik/htpasswd
+  TRAEFIK_CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik/password
+  TRAEFIK_DESEC_TOKEN: op://Docker/deSEC - Traefik TrueNAS/password
+  ZOT_HTPASSWD: op://Docker/Zot/htpasswd
+  ZOT_OIDC_CLIENT_ID: op://Infrastructure - Automation/Pocket-ID - Zot/client_id
+  ZOT_OIDC_CLIENT_SECRET: op://Infrastructure - Automation/Pocket-ID - Zot/client_secret
+  ZOT_SESSION_KEYS: op://Docker/Zot/session-keys

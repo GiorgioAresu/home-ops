@@ -66,7 +66,7 @@ spec:
         data:
           - secretKey: api_key
             remoteRef:
-              key: lidarr
+              key: Lidarr
               property: api_key
     controllers:
       lidarr:

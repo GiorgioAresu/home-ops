@@ -23,13 +23,13 @@ spec:
               BOOKBOSS__METADATA__HARDCOVER_API_TOKEN: "{{ .hardcover_api_token }}"
         dataFrom:
           - extract:
-              key: bookboss
+              key: BookBoss
             rewrite:
               - regexp:
                   source: "(.*)"
                   target: "bookboss_$1"
           - extract:
-              key: Hardcover
+              key: HardCover
             rewrite:
               - regexp:
                   source: "(.*)"

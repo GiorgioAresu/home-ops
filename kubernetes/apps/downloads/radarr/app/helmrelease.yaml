@@ -69,7 +69,7 @@ spec:
         data:
           - secretKey: api_key
             remoteRef:
-              key: radarr
+              key: Radarr
               property: api_key
     controllers:
       radarr:

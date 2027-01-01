@@ -6,6 +6,6 @@ auto_discovery:
   depth: 1
   delete: true
 # external_secrets:
-#   EMAIL: op://Services/LetsEncrypt/username
-#   TRAEFIK_API_BASICAUTH_DASHBOARD: op://Services/Traefik/htpassword
-#   TRAEFIK_CF_DNS_API_TOKEN: op://Automation/Cloudflare/API Tokens/truenas_traefik
+#   EMAIL: op://Docker/LetsEncrypt/username
+#   TRAEFIK_API_BASICAUTH_DASHBOARD: op://Docker/Traefik/htpasswd
+#   TRAEFIK_CF_DNS_API_TOKEN: op://Docker/Cloudflare - Traefik/password

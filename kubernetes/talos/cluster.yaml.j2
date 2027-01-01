@@ -2,12 +2,12 @@
 version: v1alpha1
 machine:
   ca:
-    crt: op://automation/talos/MACHINE_CA_CRT
+    crt: op://Infrastructure/talos/MACHINE_CA_CRT
   features:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
     rbac: true
-  token: op://automation/talos/MACHINE_TOKEN
+  token: op://Infrastructure/talos/MACHINE_TOKEN
   network:
     extraHostEntries:
       - ip: 10.17.1.36
@@ -15,11 +15,11 @@ machine:
           - k8s.aresu.eu
 cluster:
   ca:
-    crt: op://automation/talos/CLUSTER_CA_CRT
+    crt: op://Infrastructure/talos/CLUSTER_CA_CRT
   clusterName: home-ops
   controlPlane:
     endpoint: https://k8s.aresu.eu:6443
-  token: op://automation/talos/CLUSTER_TOKEN
+  token: op://Infrastructure/talos/CLUSTER_TOKEN
 ---
 apiVersion: v1alpha1
 kind: BondConfig
@@ -66,8 +66,8 @@ endpoint: https://discovery.talos.dev/
 ---
 apiVersion: v1alpha1
 kind: DiscoveryIdentityConfig
-clusterID: op://automation/talos/CLUSTER_ID
-clusterSecret: op://automation/talos/CLUSTER_SECRET
+clusterID: op://Infrastructure/talos/CLUSTER_ID
+clusterSecret: op://Infrastructure/talos/CLUSTER_SECRET
 ---
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig

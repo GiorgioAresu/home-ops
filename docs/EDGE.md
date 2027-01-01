@@ -50,15 +50,15 @@ reference in the same change and note it in the pull request.
 
 | Vault | Item | Fields | Used by |
 |---|---|---|---|
-| Automation | `deSEC - External DNS` | `password` | `externaldns-desec` |
-| Automation | `deSEC - Cert Manager` | `password` | `cert-manager-webhook-desec` |
-| Automation | `deSEC - Traefik TrueNAS` | `password` | `docker/truenas` Traefik |
-| Automation | `deSEC - Traefik ZimaBlade` | `password` | `docker/zimablade` Traefik |
-| Automation | `CrowdSec - Icarus Firewall Bouncer` | `password` | `docker/icarus/.doco-cd.yaml` and `ansible/icarus/playbook.yaml` |
-| Automation | `Icarus - Wireguard` | `private_key`, `mikrotik_public_key` | `ansible/icarus/playbook.yaml` |
-| Automation | `Kopiur - ZimaBlade Offsite` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `kubernetes/apps/system/kopiur/repository/externalsecret.yaml` |
-| Services | `Garage - ZimaBlade` | `GARAGE_ADMIN_TOKEN`, `GARAGE_RPC_SECRET`, `GARAGE_DATA_PATH` | `docker/zimablade/04-garage` |
-| Services | `LetsEncrypt` | `username` | ACME email (existing item) |
+| Kubernetes | `deSEC - External DNS` | `password` | `externaldns-desec` |
+| Kubernetes | `deSEC - Cert Manager` | `password` | `cert-manager-webhook-desec` |
+| Docker | `deSEC - Traefik TrueNAS` | `password` | `docker/truenas` Traefik |
+| Docker | `deSEC - Traefik ZimaBlade` | `password` | `docker/zimablade` Traefik |
+| Docker | `CrowdSec - Icarus Firewall Bouncer` | `password` | `docker/icarus/.doco-cd.yaml` and `ansible/icarus/playbook.yaml` |
+| Infrastructure | `Icarus - Wireguard` | `private_key`, `mikrotik_public_key` | `ansible/icarus/playbook.yaml` |
+| Kubernetes | `Kopiur - ZimaBlade Offsite` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `kubernetes/apps/system/kopiur/repository/externalsecret.yaml` |
+| Docker | `Garage - ZimaBlade` | `GARAGE_ADMIN_TOKEN`, `GARAGE_RPC_SECRET`, `GARAGE_DATA_PATH` | `docker/zimablade/04-garage` |
+| Docker | `LetsEncrypt` | `username` | ACME email (existing item) |
 
 deSEC API rules:
 
@@ -179,7 +179,9 @@ export ICARUS_IP=<icarus-public-ip>
 mise install
 mise exec -- just --list
 op whoami
-op item list --vault Automation
+op item list --vault Kubernetes
+op item list --vault Docker
+op item list --vault Infrastructure
 ```
 
 Confirm the items and fields in the table above. Create the separate deSEC API
@@ -285,8 +287,8 @@ wg genkey > icarus-wg-private.key
 wg pubkey < icarus-wg-private.key > icarus-wg-public.key
 ```
 
-Put `icarus-wg-private.key` in `Automation/Icarus - Wireguard/private_key` and
-the router public key in `Automation/Icarus - Wireguard/mikrotik_public_key`.
+Put `icarus-wg-private.key` in `Infrastructure/Icarus - Wireguard/private_key` and
+the router public key in `Infrastructure/Icarus - Wireguard/mikrotik_public_key`.
 Set the public key for Terraform without writing it to a tracked file:
 
 ```sh
@@ -478,7 +480,7 @@ sudo chown -R 1000:1000 /mnt/<pool>/apps/garage
 ```
 
 Set `GARAGE_DATA_PATH=/mnt/<pool>/apps/garage` in the 1Password item
-`Services/Garage - ZimaBlade`. Set `GARAGE_RPC_SECRET` and
+`Docker/Garage - ZimaBlade`. Set `GARAGE_RPC_SECRET` and
 `GARAGE_ADMIN_TOKEN` with fresh random values:
 
 ```sh
@@ -508,7 +510,7 @@ docker exec -it garage /garage key info kopiur-offsite-key --show-secret
 ```
 
 Put the key ID and secret into
-`Automation/Kopiur - ZimaBlade Offsite` as `AWS_ACCESS_KEY_ID` and
+`Kubernetes/Kopiur - ZimaBlade Offsite` as `AWS_ACCESS_KEY_ID` and
 `AWS_SECRET_ACCESS_KEY`. Do not print the secret into a tracked file.
 
 The Kopiur source repository is encrypted with `KOPIA_PASSWORD`. The

@@ -81,12 +81,12 @@ Create four deSEC API tokens. Use one token for each consumer. Do not enable
 domain creation, domain deletion or token management on these tokens. Restrict
 each token to writes in the `aresu.eu` zone.
 
-| Consumer | 1Password item in `Automation` | Field | Write permission |
-| --- | --- | --- | --- |
-| `externaldns-desec` | `deSEC - External DNS` | `password` | All record types in `aresu.eu` |
-| `cert-manager-webhook-desec` | `deSEC - Cert Manager` | `password` | TXT records in `aresu.eu` |
-| TrueNAS Traefik | `deSEC - Traefik TrueNAS` | `password` | TXT records in `aresu.eu` |
-| ZimaBlade Traefik | `deSEC - Traefik ZimaBlade` | `password` | TXT records in `aresu.eu` |
+| Consumer | 1Password vault | 1Password item | Field | Write permission |
+| --- | --- | --- | --- | --- |
+| `externaldns-desec` | `Kubernetes` | `deSEC - External DNS` | `password` | All record types in `aresu.eu` |
+| `cert-manager-webhook-desec` | `Kubernetes` | `deSEC - Cert Manager` | `password` | TXT records in `aresu.eu` |
+| TrueNAS Traefik | `Docker` | `deSEC - Traefik TrueNAS` | `password` | TXT records in `aresu.eu` |
+| ZimaBlade Traefik | `Docker` | `deSEC - Traefik ZimaBlade` | `password` | TXT records in `aresu.eu` |
 
 The token policy needs a write policy for domain `aresu.eu`. The policy may
 use `subname: null` so it covers all names in the zone. The Cert Manager and
@@ -99,17 +99,17 @@ Store each token in the named item as the `password` field. Check each read
 without printing the secret:
 
 ```sh
-op read 'op://Automation/deSEC - External DNS/password' >/dev/null && echo ok
-op read 'op://Automation/deSEC - Cert Manager/password' >/dev/null && echo ok
-op read 'op://Automation/deSEC - Traefik TrueNAS/password' >/dev/null && echo ok
-op read 'op://Automation/deSEC - Traefik ZimaBlade/password' >/dev/null && echo ok
+op read 'op://Kubernetes/deSEC - External DNS/password' >/dev/null && echo ok
+op read 'op://Kubernetes/deSEC - Cert Manager/password' >/dev/null && echo ok
+op read 'op://Docker/deSEC - Traefik TrueNAS/password' >/dev/null && echo ok
+op read 'op://Docker/deSEC - Traefik ZimaBlade/password' >/dev/null && echo ok
 ```
 
 Read the zone minimum TTL and the DS records from the deSEC API. Use the
 External DNS token for this read.
 
 ```sh
-export DESEC_TOKEN="$(op read 'op://Automation/deSEC - External DNS/password')"
+export DESEC_TOKEN="$(op read 'op://Kubernetes/deSEC - External DNS/password')"
 curl -fsS -H "Authorization: Token $DESEC_TOKEN" \
   https://desec.io/api/v1/domains/aresu.eu/ |
   jq '{name, minimum_ttl, keys: [.keys[].ds[]]}'
