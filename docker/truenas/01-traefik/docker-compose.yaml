@@ -35,21 +35,6 @@ configs:
         file:
           directory: /etc/traefik/dynamic
       certificatesResolvers:
-        cloudflare:
-          acme:
-            email: ${EMAIL}
-            keyType: EC384
-            storage: /certs/acme.json
-            caServer: https://acme-v02.api.letsencrypt.org/directory
-            dnsChallenge:
-              provider: cloudflare
-              propagation:
-                # Fixes issues with cloudflare propagation of the TXT record by just waiting instead of checking
-                disableChecks: true
-                delayBeforeChecks: 60s
-              resolvers:
-                - "1.1.1.1:53"
-                - "1.0.0.1:53"
         desec:
           acme:
             email: ${EMAIL}
@@ -83,7 +68,6 @@ services:
         target: /etc/traefik/dynamic/pq-tls13.yaml
     container_name: traefik
     environment:
-      CF_DNS_API_TOKEN: ${TRAEFIK_CF_DNS_API_TOKEN}
       DESEC_TOKEN: ${TRAEFIK_DESEC_TOKEN}
       TRAEFIK_API_BASICAUTH_DASHBOARD: "${TRAEFIK_API_BASICAUTH_DASHBOARD}"
       EMAIL: ${EMAIL}
