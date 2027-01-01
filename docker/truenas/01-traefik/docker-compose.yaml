@@ -50,17 +50,17 @@ configs:
               resolvers:
                 - "1.1.1.1:53"
                 - "1.0.0.1:53"
-        ovh:
+        desec:
           acme:
             email: ${EMAIL}
             keyType: EC384
-            storage: /certs/acme-ovh.json
+            storage: /certs/acme-desec.json
             caServer: https://acme-v02.api.letsencrypt.org/directory
             dnsChallenge:
-              provider: ovh
+              provider: desec
               resolvers:
-                - "9.9.9.9:53"
-                - "149.112.112.112:53"
+                - "1.1.1.1:53"
+                - "1.0.0.1:53"
   pq-tls13.yaml:
     content: |
       tls:
@@ -84,10 +84,7 @@ services:
     container_name: traefik
     environment:
       CF_DNS_API_TOKEN: ${TRAEFIK_CF_DNS_API_TOKEN}
-      OVH_APPLICATION_KEY: ${TRAEFIK_OVH_APPLICATION_KEY}
-      OVH_APPLICATION_SECRET: ${TRAEFIK_OVH_APPLICATION_SECRET}
-      OVH_CONSUMER_KEY: ${TRAEFIK_OVH_CONSUMER_KEY}
-      OVH_ENDPOINT: ovh-eu
+      DESEC_TOKEN: ${TRAEFIK_DESEC_TOKEN}
       TRAEFIK_API_BASICAUTH_DASHBOARD: "${TRAEFIK_API_BASICAUTH_DASHBOARD}"
       EMAIL: ${EMAIL}
     image: traefik:v3.8.3

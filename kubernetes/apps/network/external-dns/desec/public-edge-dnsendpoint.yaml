@@ -6,7 +6,7 @@ kind: DNSEndpoint
 metadata:
   name: public-edge
   labels:
-    external-dns.aresu.eu/ovh: "true"
+    external-dns.aresu.eu/desec: "true"
 spec:
   endpoints:
     - dnsName: ingress-ext.aresu.eu

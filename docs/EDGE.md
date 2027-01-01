@@ -6,10 +6,10 @@ MikroTik RB5009. The home cluster terminates TLS on `envoy-external`, on
 `10.1.1.201`. Edge-terminated names terminate TLS on Icarus and reverse proxy to
 the private origin.
 
-Historical record (removed): the repository removed Cloudflare DNS and
-cloudflared, towonel-agent and the Pangolin edge from every active path. Their
-names appear in this document only to identify the removed old design and the
-old live objects to retire. No active configuration depends on them.
+Historical record: the repository removed cloudflared, towonel-agent and the
+Pangolin edge from every active path. The live Cloudflare DNS remains in place
+beside the new deSEC DNS resources until cutover. The Cloudflare-to-deSEC
+migration runbook is in `docs/DESEC.md`.
 
 The repo change is not live verification. The operator runs the commands in
 this document.
@@ -50,22 +50,28 @@ reference in the same change and note it in the pull request.
 
 | Vault | Item | Fields | Used by |
 |---|---|---|---|
-| Automation | `OVHcloud - External DNS` | `application_key`, `application_secret`, `consumer_key` | `externaldns-ovh` |
-| Automation | `OVHcloud - Cert Manager` | `application_key`, `application_secret`, `consumer_key` | `cert-manager-webhook-ovh` |
-| Automation | `OVHcloud - Traefik TrueNAS` | `application_key`, `application_secret`, `consumer_key` | `docker/truenas` Traefik |
-| Automation | `OVHcloud - Traefik ZimaBlade` | `application_key`, `application_secret`, `consumer_key` | `docker/zimablade` Traefik |
+| Automation | `deSEC - External DNS` | `password` | `externaldns-desec` |
+| Automation | `deSEC - Cert Manager` | `password` | `cert-manager-webhook-desec` |
+| Automation | `deSEC - Traefik TrueNAS` | `password` | `docker/truenas` Traefik |
+| Automation | `deSEC - Traefik ZimaBlade` | `password` | `docker/zimablade` Traefik |
 | Automation | `CrowdSec - Icarus Firewall Bouncer` | `password` | `docker/icarus/.doco-cd.yaml` and `ansible/icarus/playbook.yaml` |
 | Automation | `Icarus - Wireguard` | `private_key`, `mikrotik_public_key` | `ansible/icarus/playbook.yaml` |
 | Automation | `Kopiur - ZimaBlade Offsite` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `kubernetes/apps/system/kopiur/repository/externalsecret.yaml` |
 | Services | `Garage - ZimaBlade` | `GARAGE_ADMIN_TOKEN`, `GARAGE_RPC_SECRET`, `GARAGE_DATA_PATH` | `docker/zimablade/04-garage` |
 | Services | `LetsEncrypt` | `username` | ACME email (existing item) |
 
-OVH API rules:
+deSEC API rules:
 
-- Create four separate OVH API applications and consumer keys with the minimum
-  DNS rights on `aresu.eu` (read and write records in the `aresu.eu` zone).
-  Do not reuse the External DNS key in cert-manager or in either Traefik.
-- OVH endpoint is `ovh-eu` in every component.
+- Create four separate deSEC API tokens with write rights on `aresu.eu`. Do
+  not reuse the External DNS token in cert-manager or in either Traefik.
+- Restrict the Cert Manager and both Traefik tokens to TXT records. Do not
+  enable domain creation, domain deletion or token management on these
+  tokens.
+- See `docs/DESEC.md` for the Cloudflare-to-deSEC migration runbook and the
+  deSEC nameservers and DS records.
+
+Other secret notes:
+
 - `GARAGE_DATA_PATH` is the directory on a ZimaBlade TrueNAS pool, for example
   `/mnt/<pool>/apps/garage`; create the pool dataset and the `data` and `meta`
   subdirectories before the first deploy.
@@ -83,7 +89,7 @@ Every active public hostname must keep its name. The target is the Icarus IP
 
 | Hostname | Mode | Origin | DNS record | Owner | Firewall rule |
 |---|---|---|---|---|---|
-| `ingress-ext.aresu.eu` | Edge target | Caddy on `<icarus-public-ip>` | `A <icarus-public-ip>` (DNSEndpoint `public-edge`) | `network/external-dns/ovh` | Public 80/443 |
+| `ingress-ext.aresu.eu` | Edge target | Caddy on `<icarus-public-ip>` | `A <icarus-public-ip>` (DNSEndpoint `public-edge`) | `network/external-dns/desec` | Public 80/443 |
 | `icarus-doco-cd.aresu.eu` | Edge-terminated | `doco-cd:8880` on VPS | `A <icarus-public-ip>` (DNSEndpoint) | `docker/icarus` | VPS loopback only |
 | `icarus-gatus.aresu.eu` | Edge-terminated | `gatus:8080` on VPS | `A <icarus-public-ip>` (DNSEndpoint) | `docker/icarus` | VPS loopback only |
 | `hass.paola.aresu.eu` | Edge-terminated | `10.17.100.51:8123` | `A <icarus-public-ip>` (DNSEndpoint) | `docker/icarus` | `forward_accept_icarus_homeassistant`: `.2 -> .51:8123` |
@@ -165,7 +171,7 @@ directory. Do not run the destructive steps without explicit approval.
 
 Set `ICARUS_IP` to the public IPv4 address assigned to the new VPS. Replace
 `<icarus-public-ip>` in `ansible/inventory` and in
-`kubernetes/apps/network/external-dns/ovh/public-edge-dnsendpoint.yaml` with
+`kubernetes/apps/network/external-dns/desec/public-edge-dnsendpoint.yaml` with
 that address before you apply them.
 
 ```sh
@@ -176,11 +182,11 @@ op whoami
 op item list --vault Automation
 ```
 
-Confirm the items and fields in the table above. Create separate OVH API
-credentials first. Check that no secret appears in the change:
+Confirm the items and fields in the table above. Create the separate deSEC API
+tokens first. Check that no secret appears in the change:
 
 ```sh
-git grep -nE '(application_secret|consumer_key|AWS_SECRET|private_key)' -- . ':!docs/EDGE.md'
+git grep -nE '(application_secret|consumer_key|AWS_SECRET|private_key|DESEC_TOKEN)' -- . ':!docs/EDGE.md' ':!docs/DESEC.md'
 ```
 
 ### 1. Inventory and compare with the live public zone
@@ -215,7 +221,7 @@ done < public-hostnames.txt | tee inventory-before.txt
 
 Compare the list with the appendix and with the live public records. Record all
 non-address records as well (`NS`, `MX`, `TXT`, `CAA`, `SRV`) so they are
-created in the OVH zone; external-dns manages only its own A/CNAME records.
+created in the deSEC zone; external-dns manages only its own A/CNAME records.
 
 ```sh
 dig +short NS aresu.eu @1.1.1.1 | tee ns-before.txt
@@ -225,45 +231,49 @@ dig +short CAA aresu.eu @1.1.1.1
 ```
 
 At least 24 hours before the NS change, lower the TTL of every public record in
-the current DNS provider to 300 seconds. Lower TTLs on the new OVH records as
-well. Keep the old records and the old zone in place until the rollback window
-ends.
+the current DNS provider (Cloudflare) to 300 seconds. Keep the old records and
+the old zone in place until the rollback window ends. deSEC uses its zone
+`minimum_ttl` for new records; read that value from the deSEC API.
 
-### 2. DNS plane: OVH external-dns and cert-manager webhook
+### 2. DNS plane: deSEC external-dns and cert-manager webhook
 
-Create the OVH DNS zone for `aresu.eu` in the OVH account before you merge the
-DNS-plane change. Copy the `NS`, `MX`, `TXT`, `CAA` and `SRV` answers from the
-inventory into the new zone. Record the OVH authoritative name servers shown for
-the zone; do not change the registrar delegation yet.
+Prepare the `aresu.eu` zone and the four deSEC API tokens before you merge the
+DNS-plane change. Do not change the registrar delegation yet. Follow
+`docs/DESEC.md` for the Cloudflare export, the deSEC record import, the token
+scopes and the DS records.
 
-Merge the DNS-plane change first:
+Merge the deSEC branch while Cloudflare stays active:
 
-- `kubernetes/apps/network/external-dns/ovh` replaces
-  `external-dns/cloudflare`; `externaldns-mikrotik` stays.
-- `kubernetes/apps/cert-manager/cert-manager-webhook-ovh` creates the OVH
-  ClusterIssuers `letsencrypt-production` and `letsencrypt-staging`.
-- `docker/truenas/01-traefik` and `docker/zimablade/01-traefik` use their own
-  OVH credentials and no longer use Cloudflare.
+- `kubernetes/apps/network/external-dns/desec` runs beside
+  `external-dns/cloudflare`; `externaldns-mikrotik` stays. The deSEC instance
+  ignores records labeled `external-dns.aresu.eu/cloudflare`.
+- `kubernetes/apps/cert-manager/cert-manager-webhook-desec` creates the webhook
+  API group `acme.aresu.eu`. The ClusterIssuers
+  `letsencrypt-production-desec` and `letsencrypt-staging-desec` use it.
+- Existing Certificates keep issuer `letsencrypt-production` on Cloudflare.
+- `docker/truenas/01-traefik` and `docker/zimablade/01-traefik` gain a `desec`
+  resolver. Routers keep `certResolver: cloudflare`.
 
 After Flux reconciles, wait for the controller and inspect what it wrote to the
-OVH zone. Use the NS names that OVH shows for the zone.
+deSEC zone. Use the deSEC authoritative names from `docs/DESEC.md`.
 
-The OVH instance starts with `policy: upsert-only`, so its first reconciliation
-does not delete records that lack the `k8s.main.%{record_type}-` TXT registry.
-After the registry TXT records exist in the OVH zone, switch `policy` to `sync`
-in a separate change.
+The deSEC instance starts with `policy: upsert-only`, so its first reconciliation
+does not delete records that lack the `externaldns-%{record_type}.` TXT
+registry. After the registry TXT records exist in the deSEC zone, switch
+`policy` to `sync` in a separate change.
 
 ```sh
-kubectl -n network get externalsecret externaldns-ovh
-kubectl -n network get helmrelease externaldns-ovh
-kubectl -n network logs deploy/externaldns-ovh --tail=100
+kubectl -n network get externalsecret externaldns-desec
+kubectl -n network get helmrelease externaldns-desec
+kubectl -n network logs deploy/externaldns-desec -c webhook --tail=100
 kubectl -n cert-manager get clusterissuer
 kubectl get crd dnsendpoints.externaldns.k8s.io
 ```
 
-Verify all records in `public-hostnames.txt` exist in the OVH zone and resolve
-to `<icarus-public-ip>` when queried against an OVH authoritative name server
-directly. Do not change the registrar NS until this check passes.
+Verify all records in `public-hostnames.txt` exist in the deSEC zone when
+queried against a deSEC authoritative name server directly. Do not change the
+registrar NS until this check passes and the approval is recorded. The ACME
+change follows the NS and DS change; see `docs/DESEC.md`.
 
 ### 3. Icarus WireGuard and MikroTik
 
@@ -370,7 +380,7 @@ Do not continue while either `10.17.1.1` or `10.17.1.2` answers from Icarus.
 Apply the cluster Kustomizations and the ZimaBlade doco-cd config:
 
 ```sh
-kubectl -n flux-system get kustomization externaldns-ovh cert-manager-webhook-ovh
+kubectl -n flux-system get kustomization externaldns-desec cert-manager-webhook-desec
 kubectl -n network get gateway envoy-external
 kubectl -n cert-manager get certificaterequest,certificate
 kubectl -n home-automation get httproute
@@ -662,10 +672,10 @@ source-retained snapshots offsite, and the source snapshot policies keep
 Only after Icarus, the home cluster, both second-site origins and the backup
 check pass local tests:
 
-1. Re-run the public inventory against the OVH authoritative server.
-2. Change the registrar NS records to the OVH names. Get explicit approval
-   first. Do not delete the old NS delegation or old zone until the rollback
-   window ends.
+1. Re-run the public inventory against the deSEC authoritative server.
+2. Change the registrar NS and DS records to the deSEC values. Get explicit
+   approval first. Do not delete the old NS delegation or old zone until the
+   rollback window ends. Follow `docs/DESEC.md` for the certificate switch.
 3. Prove resolution from two public resolvers and from an external network:
 
 ```sh
@@ -700,12 +710,13 @@ until the commands run from a network outside the home LAN.
 The rollback is a registrar NS change, not a code change. Keep the old NS set
 from `ns-before.txt` and the old provider zone intact for at least seven days.
 
-1. In the registrar, set the NS records back to the list in `ns-before.txt`.
+1. In the registrar, restore the NS and DS records from `ns-before.txt` and
+   `ds-before.txt`.
 2. Confirm the old resolver answers return with `dig` from `1.1.1.1` and
    `8.8.8.8`.
-3. Keep the OVH zone and OVH API keys in place for diagnosis. Do not delete the
-   old Cloudflare zone until the window closes.
-4. If the edge path itself is broken but DNS is already on OVH, the fastest
+3. Keep the deSEC zone and deSEC API tokens in place for diagnosis. Do not
+   delete the old Cloudflare zone until the window closes.
+4. If the edge path itself is broken but DNS is already on deSEC, the fastest
    reversible step is the NS rollback; do not remove the old tunnel stack
    until the new path is proven.
 
@@ -725,7 +736,7 @@ needed.
    - **Edge-terminated name**: add a Caddy site block in
      `docker/icarus/03-caddy-l4/config/Caddyfile`. Add the name to
      `VPS_LOCAL_HOSTS` in the Caddy compose file. Add a DNSEndpoint A record to
-     `kubernetes/apps/network/external-dns/ovh/public-edge-dnsendpoint.yaml`
+     `kubernetes/apps/network/external-dns/desec/public-edge-dnsendpoint.yaml`
      unless an HTTPRoute owns the name.
    - **Pass-through name on ZimaBlade**: add the SNI to the `@zimablade`
      matcher in the Caddyfile and add the route to the ZimaBlade Traefik config.
@@ -746,12 +757,12 @@ needed.
 This change edits the repository only. It did not contact the cluster, VPS,
 router, Pi or ZimaBlade, and it did not run these steps:
 
-- Create the OVH API applications, 1Password items, field names and values.
+- Create the deSEC API tokens, 1Password items, field names and values.
 - Apply Terraform to the MikroTik: Icarus WireGuard peer, firewall rules and
   removal of the old WAN 443 dst-nat.
 - Convert or bootstrap Icarus, install its services and start the tunnel.
-- Apply the OVH DNSEndpoint and cert-manager webhook, issue certificates and
-  lower the old and new DNS TTLs.
+- Apply the deSEC DNSEndpoint and cert-manager webhook, issue certificates and
+  lower the old DNS TTLs.
 - Change registrar NS records, run the public resolver proof and wait through
   the rollback window.
 - Configure the Home Assistant OS host firewall and HTTP trusted proxy, and
