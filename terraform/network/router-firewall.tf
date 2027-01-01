@@ -272,6 +272,17 @@ resource "routeros_ip_firewall_filter" "input_accept_icarus_wireguard" {
   place_before = routeros_ip_firewall_filter.input_drop_icarus.id
 }
 
+resource "routeros_ip_firewall_filter" "input_accept_icarus_dns_tcp" {
+  provider     = routeros.rb5009
+  comment      = "Managed by Terraform - Icarus router DNS over TCP"
+  action       = "accept"
+  chain        = "input"
+  protocol     = "tcp"
+  src_address  = "10.254.45.2"
+  dst_port     = "53"
+  place_before = routeros_ip_firewall_filter.input_drop_icarus.id
+}
+
 resource "routeros_ip_firewall_filter" "forward_drop_icarus_default" {
   provider     = routeros.rb5009
   comment      = "Managed by Terraform - Drop Icarus traffic except explicit origins"
