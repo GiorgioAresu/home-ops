@@ -52,13 +52,13 @@
       delegate_to: localhost
       become: false
       loop:
-        - key: Services/xb22lp7tixjsiavdsz3q42fzze/credential
+        - key: Infrastructure/1Password - Doco-CD/password
           var: doco_1pw_sa_token
-        - key: automation/doco-cd/api_secret
+        - key: Infrastructure/Doco-CD/api_secret
           var: doco_api_key
-        - key: automation/doco-cd/webhook_secret
+        - key: Infrastructure/Doco-CD/webhook_secret
           var: doco_webhook_secret
-        - key: Automation/CrowdSec - Icarus Firewall Bouncer/password
+        - key: Docker/CrowdSec - Icarus Firewall Bouncer/password
           var: crowdsec_api_key
       check_mode: false
       changed_when: false
@@ -486,8 +486,8 @@
           delegate_to: localhost
           become: false
           loop:
-            - Automation/Icarus - Wireguard/private_key
-            - Automation/Icarus - Wireguard/mikrotik_public_key
+            - Infrastructure/Icarus - Wireguard/private_key
+            - Infrastructure/Icarus - Wireguard/mikrotik_public_key
           check_mode: false
           changed_when: false
           no_log: true
