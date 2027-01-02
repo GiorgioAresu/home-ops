@@ -8,7 +8,7 @@ resource "routeros_routing_bgp_template" "home_ops" {
   name           = "home-ops"
   as             = local.bgp_as_local
   hold_time      = "9m"
-  keepalive_time = "3m"
+  keepalive_time = "30s"
 }
 
 resource "routeros_routing_filter_rule" "home_ops_in" {
